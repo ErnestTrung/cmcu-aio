@@ -1,0 +1,225 @@
+package com.ernestnguyen.cmcu.iu.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.ernestnguyen.cmcu.iu.portal.PortalApi
+import com.ernestnguyen.cmcu.iu.portal.PortalException
+import com.ernestnguyen.cmcu.iu.portal.PublicIp
+import com.ernestnguyen.cmcu.iu.portal.ScheduleEntry
+import com.ernestnguyen.cmcu.iu.portal.SessionExpiredException
+import com.ernestnguyen.cmcu.iu.portal.currentClass
+import com.ernestnguyen.cmcu.iu.portal.nextClass
+import com.ernestnguyen.cmcu.iu.portal.startOfWeek
+import java.io.IOException
+import java.time.LocalDate
+import java.time.LocalDateTime
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+private const val OFFLINE_MESSAGE = "Couldn't reach the portal. Check your connection and try again."
+private const val REJECTED_MESSAGE = "The portal turned down this sign-in. Try again, or sign out and back in."
+
+data class ScheduleUiState(
+    val weekStart: LocalDate,
+    val selectedDay: LocalDate,
+    val entries: List<ScheduleEntry> = emptyList(),
+    val loading: Boolean = false,
+    val error: String? = null,
+    val sessionExpired: Boolean = false,
+    /** One-off message for a snackbar. */
+    val notice: String? = null,
+) {
+    val weekDays: List<LocalDate> get() = (0L..6L).map { weekStart.plusDays(it) }
+    val dayEntries: List<ScheduleEntry> get() = entries.filter { it.date == selectedDay }
+}
+
+data class CheckInUiState(
+    val entry: ScheduleEntry,
+    /** Opened by itself for the class happening now, so the keyword field takes focus straight away. */
+    val focusKeyword: Boolean = false,
+    /** IP that will be reported; null while it is being looked up, blank if unknown. */
+    val ip: String? = null,
+    val sending: Boolean = false,
+    val result: String? = null,
+    val succeeded: Boolean = false,
+)
+
+class ScheduleViewModel(
+    private val api: PortalApi,
+    private val fallbackIp: String,
+    /** The session comes straight from sign-in rather than from storage. */
+    private val freshSignIn: Boolean = false,
+    /** Receives the current week whenever it loads, for the home-screen widget. */
+    private val onCurrentWeekLoaded: (weekStart: LocalDate, entries: List<ScheduleEntry>) -> Unit = { _, _ -> },
+) : ViewModel() {
+    private val _state = MutableStateFlow(
+        LocalDate.now().let { today -> ScheduleUiState(weekStart = today.startOfWeek(), selectedDay = today) }
+    )
+    val state: StateFlow<ScheduleUiState> = _state.asStateFlow()
+
+    private val _checkIn = MutableStateFlow<CheckInUiState?>(null)
+    val checkIn: StateFlow<CheckInUiState?> = _checkIn.asStateFlow()
+
+    private val weeks = mutableMapOf<LocalDate, List<ScheduleEntry>>()
+    private var loadJob: Job? = null
+
+    /** Class whose check-in already opened by itself; never reopened, so returning to the app keeps a half-typed keyword. */
+    private var autoOpenedId: String? = null
+
+    /** The widget asked for check-in before this week's schedule had loaded. */
+    private var checkInNowPending = false
+
+    /** The portal has accepted this session at least once. */
+    private var sessionAccepted = false
+
+    init {
+        load(force = false)
+    }
+
+    /** Opens check-in for the class happening now, even if it was dismissed before. Used by the home-screen widget. */
+    fun checkInNow() {
+        val now = LocalDateTime.now()
+        val today = now.toLocalDate()
+        val entries = weeks[today.startOfWeek()]
+        if (entries == null) {
+            // load() calls back here once this week arrives.
+            checkInNowPending = true
+            if (_state.value.weekStart != today.startOfWeek()) moveTo(today) else if (loadJob?.isActive != true) load(force = false)
+            return
+        }
+        checkInNowPending = false
+        moveTo(today)
+        val entry = currentClass(entries, now)
+        if (entry == null) {
+            val next = nextClass(entries, now)
+            val notice = if (next != null) "No class right now. Next: ${next.subject} at ${next.startTime}." else "No class right now."
+            _state.update { it.copy(notice = notice) }
+            return
+        }
+        autoOpenedId = entry.id
+        // Keep an open sheet for the same class so a half-typed keyword survives.
+        if (_checkIn.value?.entry?.id != entry.id) showCheckIn(entry, focusKeyword = true)
+    }
+
+    fun noticeShown() = _state.update { it.copy(notice = null) }
+
+    /** Opens check-in for the class happening now, once per class. Called whenever the app comes to the foreground. */
+    fun offerCurrentClass() {
+        val now = LocalDateTime.now()
+        val today = now.toLocalDate()
+        val entries = weeks[today.startOfWeek()]
+        if (entries == null) {
+            // A new week may have begun while the app was in the background; load() offers again once it arrives.
+            if (_state.value.weekStart != today.startOfWeek()) moveTo(today)
+            return
+        }
+        if (_checkIn.value != null) return
+        val entry = currentClass(entries, now) ?: return
+        if (entry.id == autoOpenedId) return
+        autoOpenedId = entry.id
+        moveTo(today)
+        showCheckIn(entry, focusKeyword = true)
+    }
+
+    fun previousWeek() = moveTo(_state.value.selectedDay.minusWeeks(1))
+
+    fun nextWeek() = moveTo(_state.value.selectedDay.plusWeeks(1))
+
+    fun goToToday() = moveTo(LocalDate.now())
+
+    fun selectDay(day: LocalDate) = _state.update { it.copy(selectedDay = day) }
+
+    fun refresh() = load(force = true)
+
+    fun openCheckIn(entry: ScheduleEntry) = showCheckIn(entry, focusKeyword = false)
+
+    private fun showCheckIn(entry: ScheduleEntry, focusKeyword: Boolean) {
+        _checkIn.value = CheckInUiState(entry, focusKeyword = focusKeyword)
+        if (entry.isExam) return
+        viewModelScope.launch {
+            val ip = PublicIp.lookup() ?: fallbackIp
+            _checkIn.update { current ->
+                if (current?.entry?.id == entry.id && current.ip == null) current.copy(ip = ip) else current
+            }
+        }
+    }
+
+    fun dismissCheckIn() {
+        _checkIn.value = null
+    }
+
+    fun submitCheckIn(keyword: String) {
+        val current = _checkIn.value ?: return
+        if (current.sending || current.entry.isExam || keyword.isBlank()) return
+        _checkIn.value = current.copy(sending = true, result = null)
+        viewModelScope.launch {
+            val ip = current.ip ?: PublicIp.lookup() ?: fallbackIp
+            val outcome = try {
+                val message = api.checkIn(current.entry, keyword.trim(), ip)
+                sessionAccepted = true
+                current.copy(ip = ip, sending = false, result = message, succeeded = true)
+            } catch (e: SessionExpiredException) {
+                unauthorized()?.let { current.copy(ip = ip, sending = false, result = it, succeeded = false) }
+            } catch (e: PortalException) {
+                current.copy(ip = ip, sending = false, result = e.message, succeeded = false)
+            } catch (e: IOException) {
+                current.copy(ip = ip, sending = false, result = OFFLINE_MESSAGE, succeeded = false)
+            }
+            _checkIn.update { if (it?.entry?.id == current.entry.id) outcome else it }
+            if (outcome?.succeeded == true) load(force = true)
+        }
+    }
+
+    /**
+     * Handles a 401. A session straight from sign-in that was never accepted has not expired, and
+     * signing in again would only fetch another one the portal turns down, so that is reported
+     * instead: returns the message to show, or null after flagging the session as expired.
+     */
+    private fun unauthorized(): String? {
+        if (freshSignIn && !sessionAccepted) return REJECTED_MESSAGE
+        _state.update { it.copy(loading = false, sessionExpired = true) }
+        return null
+    }
+
+    private fun moveTo(day: LocalDate) {
+        val weekStart = day.startOfWeek()
+        val weekChanged = weekStart != _state.value.weekStart
+        _state.update { it.copy(weekStart = weekStart, selectedDay = day) }
+        if (weekChanged) load(force = false)
+    }
+
+    private fun load(force: Boolean) {
+        val weekStart = _state.value.weekStart
+        val cached = weeks[weekStart]
+        if (cached != null && !force) {
+            loadJob?.cancel()
+            _state.update { it.copy(entries = cached, loading = false, error = null) }
+            return
+        }
+        loadJob?.cancel()
+        _state.update { it.copy(entries = cached.orEmpty(), loading = true, error = null) }
+        loadJob = viewModelScope.launch {
+            try {
+                val entries = api.weekSchedule(weekStart, weekStart.plusDays(6))
+                sessionAccepted = true
+                weeks[weekStart] = entries
+                _state.update { if (it.weekStart == weekStart) it.copy(entries = entries, loading = false) else it }
+                if (weekStart == LocalDate.now().startOfWeek()) {
+                    onCurrentWeekLoaded(weekStart, entries)
+                    if (checkInNowPending) checkInNow() else offerCurrentClass()
+                }
+            } catch (e: SessionExpiredException) {
+                val message = unauthorized()
+                if (message != null) _state.update { it.copy(loading = false, error = message) }
+            } catch (e: PortalException) {
+                _state.update { if (it.weekStart == weekStart) it.copy(loading = false, error = e.message) else it }
+            } catch (e: IOException) {
+                _state.update { if (it.weekStart == weekStart) it.copy(loading = false, error = OFFLINE_MESSAGE) else it }
+            }
+        }
+    }
+}
