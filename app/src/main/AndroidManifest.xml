@@ -33,7 +33,7 @@
                 android:resource="@xml/check_in_widget_info" />
         </receiver>
 
-        <!-- Hands downloaded LMS course files to whichever app views them. -->
+        <!-- Hands downloaded LMS and E-Learning course files to whichever app views them. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

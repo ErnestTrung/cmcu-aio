@@ -13,6 +13,12 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 -keep,includedescriptorclasses class com.ernestnguyen.cmcu.lms.**$$serializer { *; }
+-keepclassmembers @kotlinx.serialization.Serializable class com.ernestnguyen.cmcu.elearning.** {
+    *** Companion;
+    *** INSTANCE;
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.ernestnguyen.cmcu.elearning.**$$serializer { *; }
 
 # JLatexMath loads its font and symbol tables by class/resource name.
 -keep class ru.noties.jlatexmath.** { *; }

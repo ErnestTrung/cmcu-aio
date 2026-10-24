@@ -8,6 +8,8 @@ import com.ernestnguyen.cmcu.auth.SignInHistory
 import com.ernestnguyen.cmcu.courses.HiddenSubjects
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.EduxSignIn
+import com.ernestnguyen.cmcu.elearning.ElearningContainer
+import com.ernestnguyen.cmcu.elearning.data.ElearningSignIn
 import com.ernestnguyen.cmcu.iu.portal.PortalSignIn
 import com.ernestnguyen.cmcu.iu.portal.ScheduleCache
 import com.ernestnguyen.cmcu.iu.portal.SessionStore
@@ -18,6 +20,7 @@ import com.ernestnguyen.cmcu.lms.data.LmsSignIn
 class AppContainer(private val context: Context) {
     val edux = EduxContainer(context)
     val lms = LmsContainer(context)
+    val elearning = ElearningContainer(context)
     val iuSessions = SessionStore(context)
     val scheduleCache = ScheduleCache(context)
     val hiddenSubjects = HiddenSubjects(context)
@@ -25,6 +28,7 @@ class AppContainer(private val context: Context) {
     val iuSignIn = PortalSignIn(iuSessions)
     val eduxSignIn = EduxSignIn(edux.session)
     val lmsSignIn = LmsSignIn(lms.session)
+    val elearningSignIn = ElearningSignIn(elearning.session)
 
     /** Signs out of every site and Microsoft too, so the next sign-in asks for the account again. */
     suspend fun signOut() {
@@ -34,6 +38,8 @@ class AppContainer(private val context: Context) {
         // The LMS session is only cookies, which go below.
         lms.session.expire()
         lms.repository.clear()
+        // E-Learning's refresh token is a cookie too, and the website's copy of the session is in the WebView's storage.
+        elearning.session.expire()
         CookieManager.getInstance().apply {
             removeAllCookies(null)
             flush()

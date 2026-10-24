@@ -22,6 +22,12 @@ import com.ernestnguyen.cmcu.edux.ui.ExamRoute
 import com.ernestnguyen.cmcu.edux.ui.LessonsRoute
 import com.ernestnguyen.cmcu.edux.ui.SlidesRoute
 import com.ernestnguyen.cmcu.edux.ui.eduxScreens
+import com.ernestnguyen.cmcu.elearning.data.ElearningSession
+import com.ernestnguyen.cmcu.elearning.ui.ElearningLectureRoute
+import com.ernestnguyen.cmcu.elearning.ui.ElearningMaterialRoute
+import com.ernestnguyen.cmcu.elearning.ui.ElearningWebRoute
+import com.ernestnguyen.cmcu.elearning.ui.elearningScreens
+import com.ernestnguyen.cmcu.elearning.ui.openElearningItem
 import com.ernestnguyen.cmcu.lms.data.LmsSession
 import com.ernestnguyen.cmcu.lms.ui.LmsAssignmentRoute
 import com.ernestnguyen.cmcu.lms.ui.LmsPageRoute
@@ -31,16 +37,16 @@ import com.ernestnguyen.cmcu.lms.ui.openLmsLink
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import kotlinx.serialization.Serializable
 
-/** The Courses tab: every subject from EduX and the LMS together, starting at [CoursesRoute]. */
+/** The Courses tab: every subject from EduX, the LMS and E-Learning together, starting at [CoursesRoute]. */
 @Serializable
 object CoursesGraph
 
 @Serializable
 object CoursesRoute
 
-/** A [CourseSubject], by the ids of what it has on each site. */
+/** A [CourseSubject], by the ids of what it has on each site (E-Learning's API goes by course code). */
 @Serializable
-data class SubjectRoute(val name: String, val eduxIds: List<String>, val lmsIds: List<String>)
+data class SubjectRoute(val name: String, val eduxIds: List<String>, val lmsIds: List<String>, val elearningCodes: List<String> = emptyList())
 
 /**
  * The merged subject list and subject screen, with each site's own screens behind them. Signing
@@ -59,10 +65,12 @@ fun NavGraphBuilder.coursesGraph(app: AppContainer, nav: NavController, onSignOu
                 onBack = { nav.popBackStack() },
                 onOpenTutor = { nav.navigate(LessonsRoute(it.id, it.displayName, it.hasExam)) },
                 onNavigate = nav::openLmsLink,
+                onOpenElearningItem = nav::openElearningItem,
             )
         }
         eduxScreens(app.edux, nav)
         lmsScreens(app.lms, nav)
+        elearningScreens(app.elearning, nav)
     }
 }
 
@@ -70,6 +78,7 @@ fun NavGraphBuilder.coursesGraph(app: AppContainer, nav: NavController, onSignOu
 private fun CoursesRoot(app: AppContainer, nav: NavController, onSignOut: () -> Unit) {
     val eduxState by app.edux.session.state.collectAsStateWithLifecycle()
     val lmsState by app.lms.session.state.collectAsStateWithLifecycle()
+    val elearningState by app.elearning.session.state.collectAsStateWithLifecycle()
     if (eduxState == EduxSession.State.Checking) {
         LoadingState()
         return
@@ -77,6 +86,7 @@ private fun CoursesRoot(app: AppContainer, nav: NavController, onSignOut: () -> 
     val signedOut = listOfNotNull(
         app.eduxSignIn.takeIf { eduxState == EduxSession.State.SignedOut },
         app.lmsSignIn.takeIf { lmsState == LmsSession.State.SignedOut },
+        app.elearningSignIn.takeIf { elearningState == ElearningSession.State.SignedOut },
     )
     val signedOutNames = signedOut.map { it.siteName }
     // Sites the student chose to do without for now: one site being down shouldn't lock them out of the other.
@@ -93,10 +103,11 @@ private fun CoursesRoot(app: AppContainer, nav: NavController, onSignOut: () -> 
         app,
         eduxSignedIn = eduxState is EduxSession.State.SignedIn,
         lmsSignedIn = lmsState is LmsSession.State.SignedIn,
+        elearningSignedIn = elearningState is ElearningSession.State.SignedIn,
         skippedSites = signedOutNames,
         onSignIn = { skipped = emptyList() },
         onOpenSubject = { subject ->
-            nav.navigate(SubjectRoute(subject.name, subject.edux.map { it.id }, subject.lms.map { it.id }))
+            nav.navigate(SubjectRoute(subject.name, subject.edux.map { it.id }, subject.lms.map { it.id }, subject.elearning.map { it.code }))
         },
         onOpenAssignment = { nav.navigate(LmsAssignmentRoute(it.courseId, it.id, it.name.orEmpty())) },
         onSignOut = onSignOut,
@@ -108,12 +119,14 @@ private fun CoursesRoot(app: AppContainer, nav: NavController, onSignOut: () -> 
 fun CoursesSignOutEffect(app: AppContainer, nav: NavController) {
     val eduxState by app.edux.session.state.collectAsStateWithLifecycle()
     val lmsState by app.lms.session.state.collectAsStateWithLifecycle()
+    val elearningState by app.elearning.session.state.collectAsStateWithLifecycle()
     val eduxSignedOut = eduxState == EduxSession.State.SignedOut
     val lmsSignedOut = lmsState == LmsSession.State.SignedOut
-    // Keyed on the sessions alone: a site the student skipped stays signed out while they browse the other.
-    LaunchedEffect(eduxSignedOut, lmsSignedOut) {
+    val elearningSignedOut = elearningState == ElearningSession.State.SignedOut
+    // Keyed on the sessions alone: a site the student skipped stays signed out while they browse the others.
+    LaunchedEffect(eduxSignedOut, lmsSignedOut, elearningSignedOut) {
         val current = nav.currentDestination ?: return@LaunchedEffect
-        if ((eduxSignedOut && current.needsEdux()) || (lmsSignedOut && current.needsLms())) {
+        if ((eduxSignedOut && current.needsEdux()) || (lmsSignedOut && current.needsLms()) || (elearningSignedOut && current.needsElearning())) {
             nav.popBackStack<CoursesRoute>(inclusive = false)
         }
     }
@@ -124,3 +137,6 @@ private fun NavDestination.needsEdux() = hasRoute<SubjectRoute>() || hasRoute<Le
 
 private fun NavDestination.needsLms() = hasRoute<SubjectRoute>() || hasRoute<LmsAssignmentRoute>() ||
     hasRoute<LmsPageRoute>() || hasRoute<LmsWebRoute>()
+
+private fun NavDestination.needsElearning() = hasRoute<SubjectRoute>() || hasRoute<ElearningLectureRoute>() ||
+    hasRoute<ElearningMaterialRoute>() || hasRoute<ElearningWebRoute>()

@@ -1,6 +1,7 @@
 package com.ernestnguyen.cmcu.courses
 
 import com.ernestnguyen.cmcu.edux.data.net.Subject
+import com.ernestnguyen.cmcu.elearning.data.net.ElearningCourse
 import com.ernestnguyen.cmcu.lms.data.net.Course
 import java.text.Normalizer
 import org.junit.Assert.assertEquals
@@ -74,5 +75,29 @@ class CourseSubjectsTest {
     fun hidingCoversEverySiteASubjectIsOn() {
         val merged = mergeSubjects(listOf(Subject("e1", "A")), listOf(lms("9", "A-1-1-26(N01).LT"))).single()
         assertEquals(listOf("e1", "lms:9"), merged.hideKeys)
+    }
+
+    @Test
+    fun anElearningCourseJoinsItsSubjectOnTheLms() {
+        val merged = mergeSubjects(
+            edux = emptyList(),
+            lms = listOf(lms("3379", "Chủ nghĩa xã hội khoa học-1-1-26(N02).EL", "GENE1003-1-1-26(N02)")),
+            elearning = listOf(ElearningCourse(322, "GENE1003-1-1-26(N02)", "Chủ nghĩa xã hội khoa học-1-1-26(N02).EL")),
+        ).single()
+        assertEquals("Chủ nghĩa xã hội khoa học", merged.name)
+        assertEquals(listOf(322), merged.elearning.map { it.id })
+        assertEquals(listOf("lms:3379", "elearning:322"), merged.hideKeys)
+    }
+
+    @Test
+    fun anElearningOnlyCourseIsASubjectOfItsOwn() {
+        val merged = mergeSubjects(
+            edux = listOf(Subject("e1", "Tiếng Anh 3")),
+            lms = emptyList(),
+            elearning = listOf(ElearningCourse(317, "GENE1001-1-3-25(N01)", "Triết học Mác - Lênin-1-3-25(N01).EL")),
+        )
+        assertEquals(listOf("Tiếng Anh 3", "Triết học Mác - Lênin"), merged.map { it.name })
+        assertEquals(listOf(false, true), merged.map { it.onElearning })
+        assertEquals("GENE1001", merged[1].code)
     }
 }

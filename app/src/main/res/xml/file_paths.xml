@@ -2,4 +2,6 @@
 <paths>
     <!-- LmsRepository.download saves course files here. -->
     <cache-path name="lms" path="lms/" />
+    <!-- ElearningRepository.download saves course material PDFs here. -->
+    <cache-path name="elearning" path="elearning/" />
 </paths>

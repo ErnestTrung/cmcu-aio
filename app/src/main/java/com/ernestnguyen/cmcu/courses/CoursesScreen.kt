@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,6 +50,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ernestnguyen.cmcu.AppContainer
 import com.ernestnguyen.cmcu.edux.data.Session as EduxSession
 import com.ernestnguyen.cmcu.edux.data.net.Subject
+import com.ernestnguyen.cmcu.elearning.data.ElearningSession
+import com.ernestnguyen.cmcu.elearning.data.net.ElearningCourse
 import com.ernestnguyen.cmcu.lms.data.LmsSession
 import com.ernestnguyen.cmcu.lms.data.net.Assignment
 import com.ernestnguyen.cmcu.lms.data.net.Course
@@ -66,15 +69,17 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import java.time.Instant
 
-/** Both sites' lists. A site that fails to load keeps the list it had, with the reason beside it. */
+/** Every site's list. A site that fails to load keeps the list it had, with the reason beside it. */
 data class CoursesState(
     val edux: List<Subject> = emptyList(),
     val lms: List<Course> = emptyList(),
+    val elearning: List<ElearningCourse> = emptyList(),
     val loading: Boolean = true,
     val eduxError: String? = null,
     val lmsError: String? = null,
+    val elearningError: String? = null,
 ) {
-    val subjects: List<CourseSubject> = mergeSubjects(edux, lms)
+    val subjects: List<CourseSubject> = mergeSubjects(edux, lms, elearning)
 }
 
 class CoursesViewModel(private val app: AppContainer) : ViewModel() {
@@ -91,7 +96,7 @@ class CoursesViewModel(private val app: AppContainer) : ViewModel() {
     fun load() = load(quietly = false)
 
     /** Loads the first time; after that refreshes behind the current rows, e.g. on returning to the screen. */
-    fun refresh() = load(quietly = _state.value.edux.isNotEmpty() || _state.value.lms.isNotEmpty())
+    fun refresh() = load(quietly = _state.value.edux.isNotEmpty() || _state.value.lms.isNotEmpty() || _state.value.elearning.isNotEmpty())
 
     private fun load(quietly: Boolean) {
         if (!quietly) _state.update { it.copy(loading = true) }
@@ -99,7 +104,8 @@ class CoursesViewModel(private val app: AppContainer) : ViewModel() {
             // A site that isn't signed in contributes nothing, rather than a stale list.
             val eduxSignedIn = app.edux.session.state.value is EduxSession.State.SignedIn
             val lmsSignedIn = app.lms.session.state.value is LmsSession.State.SignedIn
-            val (edux, lms) = coroutineScope {
+            val elearningSignedIn = app.elearning.session.state.value is ElearningSession.State.SignedIn
+            val (edux, lms, elearning) = coroutineScope {
                 val edux = async { if (eduxSignedIn) site("EduX") { app.edux.repository.joinedSubjects() } else SiteResult(emptyList()) }
                 val lms = async {
                     if (!lmsSignedIn) return@async SiteResult(emptyList())
@@ -110,14 +116,17 @@ class CoursesViewModel(private val app: AppContainer) : ViewModel() {
                         }
                     }
                 }
-                edux.await() to lms.await()
+                val elearning = async { if (elearningSignedIn) site("E-Learning") { app.elearning.repository.courses() } else SiteResult(emptyList()) }
+                Triple(edux.await(), lms.await(), elearning.await())
             }
             _state.update {
                 it.copy(
                     edux = edux.items ?: it.edux,
                     lms = lms.items ?: it.lms,
+                    elearning = elearning.items ?: it.elearning,
                     eduxError = edux.error,
                     lmsError = lms.error,
+                    elearningError = elearning.error,
                     loading = false,
                 )
             }
@@ -133,13 +142,14 @@ class CoursesViewModel(private val app: AppContainer) : ViewModel() {
     }
 }
 
-/** The Courses tab's first screen: what's missing on the LMS, then every subject from EduX and the LMS. */
+/** The Courses tab's first screen: what's missing on the LMS, then every subject from EduX, the LMS and E-Learning. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CoursesScreen(
     app: AppContainer,
     eduxSignedIn: Boolean,
     lmsSignedIn: Boolean,
+    elearningSignedIn: Boolean,
     /** Sites the student skipped signing in to. */
     skippedSites: List<String>,
     onSignIn: () -> Unit,
@@ -152,7 +162,7 @@ fun CoursesScreen(
     val missing by vm.missing.collectAsStateWithLifecycle()
     val hiddenIds by vm.hiddenIds.collectAsStateWithLifecycle()
     // Also reloads when a site signs in: its subjects join the list.
-    LifecycleResumeEffect(eduxSignedIn, lmsSignedIn) {
+    LifecycleResumeEffect(eduxSignedIn, lmsSignedIn, elearningSignedIn) {
         vm.refresh()
         onPauseOrDispose { }
     }
@@ -185,7 +195,11 @@ fun CoursesScreen(
             )
         },
     ) { padding ->
-        val errors = listOfNotNull(state.eduxError?.let { "EduX: $it" }, state.lmsError?.let { "LMS: $it" })
+        val errors = listOfNotNull(
+            state.eduxError?.let { "EduX: $it" },
+            state.lmsError?.let { "LMS: $it" },
+            state.elearningError?.let { "E-Learning: $it" },
+        )
         ListBody(
             Loadable(subjects, state.loading, errors.joinToString("\n\n").ifEmpty { null }),
             vm::load,
@@ -227,7 +241,7 @@ fun CoursesScreen(
             if (shown.isEmpty()) {
                 item(key = "no-subjects") {
                     Text(
-                        if (subjects.isEmpty()) "You have no subjects on EduX or the LMS yet." else "You've hidden all your subjects.",
+                        if (subjects.isEmpty()) "You have no subjects on EduX, the LMS or E-Learning yet." else "You've hidden all your subjects.",
                         Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -272,6 +286,7 @@ private fun SubjectCard(subject: CourseSubject, tint: Color, choosing: Boolean, 
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (subject.onEdux) SiteTag(Icons.Filled.School, "EduX")
                     if (subject.onLms) SiteTag(Icons.AutoMirrored.Filled.Assignment, "LMS")
+                    if (subject.onElearning) SiteTag(Icons.Filled.Slideshow, "E-Learning")
                 }
             }
             // The card takes the tap, so the box only shows the state.

@@ -43,6 +43,7 @@ import com.ernestnguyen.cmcu.courses.CoursesRoute
 import com.ernestnguyen.cmcu.courses.CoursesSignOutEffect
 import com.ernestnguyen.cmcu.courses.coursesGraph
 import com.ernestnguyen.cmcu.edux.data.Session as EduxSession
+import com.ernestnguyen.cmcu.elearning.data.ElearningSession
 import com.ernestnguyen.cmcu.iu.portal.PortalApi
 import com.ernestnguyen.cmcu.iu.portal.Session as IuSession
 import com.ernestnguyen.cmcu.iu.ui.ScheduleScreen
@@ -64,8 +65,8 @@ private enum class Tab(val label: String, val icon: ImageVector, val route: Any)
 }
 
 /**
- * Every school site in one app: the IU portal under Schedule, EduX and the LMS together under
- * Courses. With none signed in, the app signs in to all of them through one Microsoft sign-in;
+ * Every school site in one app: the IU portal under Schedule, EduX, the LMS and E-Learning
+ * together under Courses. With none signed in, the app signs in to all of them through one Microsoft sign-in;
  * after that, a site whose session runs out signs itself back in from its tab.
  */
 @Composable
@@ -73,6 +74,7 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
     val iuSession by app.iuSessions.session.collectAsStateWithLifecycle()
     val eduxState by app.edux.session.state.collectAsStateWithLifecycle()
     val lmsState by app.lms.session.state.collectAsStateWithLifecycle()
+    val elearningState by app.elearning.session.state.collectAsStateWithLifecycle()
     val missing by app.lms.repository.missing.collectAsStateWithLifecycle()
     // A portal session that turns up after launch came from signing in, not from storage.
     val storedIuToken = remember { app.iuSessions.session.value?.token }
@@ -93,11 +95,12 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
         LoadingState()
         return
     }
-    val allSignedOut = iuSession == null && eduxState == EduxSession.State.SignedOut && !lmsSignedIn
+    val allSignedOut = iuSession == null && eduxState == EduxSession.State.SignedOut && !lmsSignedIn &&
+        elearningState == ElearningSession.State.SignedOut
     if (allSignedOut || signingIn) {
         // Stay here until every site has been tried, even once the first one is signed in.
         LaunchedEffect(Unit) { signingIn = true }
-        MicrosoftSignInScreen(listOf(app.iuSignIn, app.eduxSignIn, app.lmsSignIn), onFinished = { signingIn = false })
+        MicrosoftSignInScreen(listOf(app.iuSignIn, app.eduxSignIn, app.lmsSignIn, app.elearningSignIn), onFinished = { signingIn = false })
         return
     }
 
