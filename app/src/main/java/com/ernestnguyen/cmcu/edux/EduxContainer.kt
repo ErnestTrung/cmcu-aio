@@ -2,7 +2,6 @@ package com.ernestnguyen.cmcu.edux
 
 import android.content.Context
 import com.ernestnguyen.cmcu.edux.data.EduxRepository
-import com.ernestnguyen.cmcu.edux.data.HiddenSubjects
 import com.ernestnguyen.cmcu.edux.data.Session
 import com.ernestnguyen.cmcu.edux.data.chat.ChatSocket
 import com.ernestnguyen.cmcu.edux.data.net.API_BASE_URL
@@ -48,7 +47,6 @@ class EduxContainer(context: Context) {
     val socket = ChatSocket(http, json)
     val session: Session = Session(context, api, cookies, socket, json)
     val repository = EduxRepository(api, slowApi, http, json)
-    val hiddenSubjects = HiddenSubjects(context)
 
     private fun api(client: OkHttpClient): EduxApi = Retrofit.Builder()
         .baseUrl(API_BASE_URL)

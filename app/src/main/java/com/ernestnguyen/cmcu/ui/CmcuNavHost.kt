@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Badge
@@ -39,19 +38,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ernestnguyen.cmcu.AppContainer
 import com.ernestnguyen.cmcu.auth.MicrosoftSignInScreen
+import com.ernestnguyen.cmcu.courses.CoursesGraph
+import com.ernestnguyen.cmcu.courses.CoursesRoute
+import com.ernestnguyen.cmcu.courses.CoursesSignOutEffect
+import com.ernestnguyen.cmcu.courses.coursesGraph
 import com.ernestnguyen.cmcu.edux.data.Session as EduxSession
-import com.ernestnguyen.cmcu.edux.ui.CoursesGraph
-import com.ernestnguyen.cmcu.edux.ui.SubjectsRoute
-import com.ernestnguyen.cmcu.edux.ui.eduxGraph
 import com.ernestnguyen.cmcu.iu.portal.PortalApi
 import com.ernestnguyen.cmcu.iu.portal.Session as IuSession
 import com.ernestnguyen.cmcu.iu.ui.ScheduleScreen
 import com.ernestnguyen.cmcu.iu.ui.ScheduleViewModel
 import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
 import com.ernestnguyen.cmcu.lms.data.LmsSession
-import com.ernestnguyen.cmcu.lms.ui.LmsGraph
-import com.ernestnguyen.cmcu.lms.ui.LmsHomeRoute
-import com.ernestnguyen.cmcu.lms.ui.lmsGraph
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -64,12 +61,12 @@ object ScheduleRoute
 private enum class Tab(val label: String, val icon: ImageVector, val route: Any) {
     Schedule("Schedule", Icons.Filled.CalendarMonth, ScheduleRoute),
     Courses("Courses", Icons.Filled.School, CoursesGraph),
-    Lms("LMS", Icons.AutoMirrored.Filled.Assignment, LmsGraph),
 }
 
 /**
- * Every school site in one app. With none signed in, the app signs in to all of them through one
- * Microsoft sign-in; after that, a site whose session runs out signs itself back in from its own tab.
+ * Every school site in one app: the IU portal under Schedule, EduX and the LMS together under
+ * Courses. With none signed in, the app signs in to all of them through one Microsoft sign-in;
+ * after that, a site whose session runs out signs itself back in from its tab.
  */
 @Composable
 fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHandled: () -> Unit) {
@@ -81,7 +78,7 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
     val storedIuToken = remember { app.iuSessions.session.value?.token }
     var signingIn by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { app.edux.session.refresh() }
-    // For the LMS tab's badge, before the tab itself is ever opened.
+    // For the Courses tab's badge, before the tab itself is ever opened.
     val lmsSignedIn = lmsState is LmsSession.State.SignedIn
     LaunchedEffect(lmsSignedIn) {
         if (!lmsSignedIn) return@LaunchedEffect
@@ -113,25 +110,9 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
     LaunchedEffect(checkInRequested) {
         if (checkInRequested) nav.openTab(Tab.Schedule)
     }
-    // EduX signed out mid-lesson: back to the Courses tab's first screen, which signs in again.
-    val eduxSignedOut = eduxState == EduxSession.State.SignedOut
-    LaunchedEffect(eduxSignedOut, destination) {
-        val inCourses = destination?.hierarchy?.any { it.hasRoute<CoursesGraph>() } == true
-        if (eduxSignedOut && inCourses && !destination.hasRoute<SubjectsRoute>()) {
-            nav.popBackStack<SubjectsRoute>(inclusive = false)
-        }
-    }
-    // Same for the LMS.
-    LaunchedEffect(lmsSignedIn, destination) {
-        val inLms = destination?.hierarchy?.any { it.hasRoute<LmsGraph>() } == true
-        if (!lmsSignedIn && inLms && !destination.hasRoute<LmsHomeRoute>()) {
-            nav.popBackStack<LmsHomeRoute>(inclusive = false)
-        }
-    }
+    CoursesSignOutEffect(app, nav)
 
-    val onTabRoot = destination?.hasRoute<ScheduleRoute>() == true ||
-        destination?.hasRoute<SubjectsRoute>() == true ||
-        destination?.hasRoute<LmsHomeRoute>() == true
+    val onTabRoot = destination?.hasRoute<ScheduleRoute>() == true || destination?.hasRoute<CoursesRoute>() == true
     val missingCount = if (lmsSignedIn) missing?.size ?: 0 else 0
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -143,7 +124,7 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
                             selected = destination.hierarchy.any { it.hasRoute(tab.route::class) },
                             onClick = { nav.openTab(tab) },
                             icon = {
-                                if (tab == Tab.Lms && missingCount > 0) {
+                                if (tab == Tab.Courses && missingCount > 0) {
                                     BadgedBox(badge = { Badge { Text("$missingCount") } }) {
                                         Icon(tab.icon, contentDescription = "$missingCount missing")
                                     }
@@ -179,8 +160,7 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
                     )
                 }
             }
-            eduxGraph(app.edux, nav, onSignOut = signOut, signIn = { MicrosoftSignInScreen(listOf(app.eduxSignIn)) })
-            lmsGraph(app.lms, nav, onSignOut = signOut, signIn = { MicrosoftSignInScreen(listOf(app.lmsSignIn)) })
+            coursesGraph(app, nav, onSignOut = signOut)
         }
     }
 }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import com.ernestnguyen.cmcu.auth.SignInHistory
+import com.ernestnguyen.cmcu.courses.HiddenSubjects
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.EduxSignIn
 import com.ernestnguyen.cmcu.iu.portal.PortalSignIn
@@ -19,6 +20,7 @@ class AppContainer(private val context: Context) {
     val lms = LmsContainer(context)
     val iuSessions = SessionStore(context)
     val scheduleCache = ScheduleCache(context)
+    val hiddenSubjects = HiddenSubjects(context)
 
     val iuSignIn = PortalSignIn(iuSessions)
     val eduxSignIn = EduxSignIn(edux.session)

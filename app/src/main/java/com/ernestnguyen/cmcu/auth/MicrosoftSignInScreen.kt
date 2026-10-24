@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -155,12 +156,17 @@ private class SignInDriver {
  * sign-in the first time: after that every site goes straight through.
  *
  * [onFinished] runs once every site has been tried, whether or not they all worked. The screen
- * then shows what failed, with a way to try again.
+ * then shows what failed, with a way to try again, and with [onSkip] a way to carry on without.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MicrosoftSignInScreen(sites: List<SiteSignIn>, modifier: Modifier = Modifier, onFinished: () -> Unit = {}) {
+fun MicrosoftSignInScreen(
+    sites: List<SiteSignIn>,
+    modifier: Modifier = Modifier,
+    onSkip: (() -> Unit)? = null,
+    onFinished: () -> Unit = {},
+) {
     val driver = remember { SignInDriver() }
     val currentOnFinished by rememberUpdatedState(onFinished)
     // Taken once: sites that sign in during the run shouldn't restart it.
@@ -226,11 +232,13 @@ fun MicrosoftSignInScreen(sites: List<SiteSignIn>, modifier: Modifier = Modifier
                             failures.entries.joinToString("\n\n") { (site, reason) -> "Couldn't sign in to ${site.siteName}: $reason" },
                             action = "Try again",
                             onClick = { run++ },
+                            onSkip = onSkip,
                         )
                         run == 0 -> Prompt(
                             "${pending.joinToString(" and ") { it.siteName }} signed you out again straight after signing in.",
                             action = "Sign in again",
                             onClick = { run++ },
+                            onSkip = onSkip,
                         )
                     }
                 }
@@ -240,11 +248,12 @@ fun MicrosoftSignInScreen(sites: List<SiteSignIn>, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun Prompt(message: String, action: String, onClick: () -> Unit) {
+private fun Prompt(message: String, action: String, onClick: () -> Unit, onSkip: (() -> Unit)?) {
     Centered {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
             Button(onClick = onClick) { Text(action) }
+            if (onSkip != null) TextButton(onClick = onSkip) { Text("Not now") }
         }
     }
 }
