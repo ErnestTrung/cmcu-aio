@@ -37,10 +37,10 @@ import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.net.LessonDocument
 import com.ernestnguyen.cmcu.edux.data.resumeIndex
 import com.ernestnguyen.cmcu.edux.ui.LessonsRoute
-import com.ernestnguyen.cmcu.edux.ui.subjects.ListBody
-import com.ernestnguyen.cmcu.edux.ui.subjects.ListViewModel
+import com.ernestnguyen.cmcu.ui.common.ListBody
+import com.ernestnguyen.cmcu.ui.common.ListViewModel
 
-class LessonsViewModel(app: EduxContainer, private val modelId: String) : ListViewModel<LessonDocument>() {
+class LessonsViewModel(app: EduxContainer, private val modelId: String) : ListViewModel<LessonDocument>("EduX") {
     private val repo = app.repository
 
     override suspend fun fetch() = repo.lessons(modelId)

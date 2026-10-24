@@ -71,7 +71,7 @@ object SignInHistory {
 }
 
 /** Pages on these hosts are the sites' own; anything else mid-sign-in is Microsoft or the school asking the user something. */
-private fun isSchoolSite(url: Uri) = url.host == "iu.cmcu.edu.vn" || url.host == "edux.cmcu.edu.vn"
+private fun isSchoolSite(url: Uri) = url.host in setOf("iu.cmcu.edu.vn", "edux.cmcu.edu.vn", "lms.cmcu.edu.vn")
 
 /** The sign-in WebView, and which site's [SiteSignIn.Attempt] its events go to. */
 private class SignInDriver {

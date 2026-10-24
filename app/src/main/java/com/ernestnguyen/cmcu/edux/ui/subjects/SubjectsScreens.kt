@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -31,7 +28,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,9 +48,7 @@ import com.ernestnguyen.cmcu.edux.data.LessonProgress
 import com.ernestnguyen.cmcu.edux.data.net.Subject
 import com.ernestnguyen.cmcu.edux.data.net.TutorModel
 import com.ernestnguyen.cmcu.edux.ui.SubjectRoute
-import com.ernestnguyen.cmcu.ui.common.Loadable
-import com.ernestnguyen.cmcu.ui.common.LoadingState
-import com.ernestnguyen.cmcu.ui.common.MessageState
+import com.ernestnguyen.cmcu.ui.common.ListBody
 import com.ernestnguyen.cmcu.ui.theme.subjectTint
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -212,31 +206,5 @@ private fun LessonProgressBar(progress: LessonProgress, modifier: Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LinearProgressIndicator(progress = { progress.fraction }, Modifier.weight(1f))
         Text("${progress.passed}/${progress.total} slides", style = MaterialTheme.typography.labelMedium)
-    }
-}
-
-/** Pull-to-refresh list with the loading, error and empty states every list screen shares. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun <T> ListBody(
-    state: Loadable<T>,
-    onRefresh: () -> Unit,
-    modifier: Modifier,
-    empty: String,
-    /** For screens with rows of their own (a header card) that should show even when the list is empty. */
-    showRowsWhenEmpty: Boolean = false,
-    contentPadding: PaddingValues = PaddingValues(),
-    rows: LazyListScope.() -> Unit,
-) {
-    when {
-        state.items.isEmpty() && state.loading -> LoadingState(modifier)
-        state.items.isEmpty() && state.error != null -> MessageState(state.error, modifier, onRetry = onRefresh)
-        else -> PullToRefreshBox(isRefreshing = state.loading, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
-            if (state.items.isEmpty() && !showRowsWhenEmpty) {
-                MessageState(empty)
-            } else {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, content = rows)
-            }
-        }
     }
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- LmsRepository.download saves course files here. -->
+    <cache-path name="lms" path="lms/" />
+</paths>

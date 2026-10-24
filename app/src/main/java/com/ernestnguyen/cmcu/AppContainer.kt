@@ -11,20 +11,27 @@ import com.ernestnguyen.cmcu.iu.portal.PortalSignIn
 import com.ernestnguyen.cmcu.iu.portal.ScheduleCache
 import com.ernestnguyen.cmcu.iu.portal.SessionStore
 import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
+import com.ernestnguyen.cmcu.lms.LmsContainer
+import com.ernestnguyen.cmcu.lms.data.LmsSignIn
 
 class AppContainer(private val context: Context) {
     val edux = EduxContainer(context)
+    val lms = LmsContainer(context)
     val iuSessions = SessionStore(context)
     val scheduleCache = ScheduleCache(context)
 
     val iuSignIn = PortalSignIn(iuSessions)
     val eduxSignIn = EduxSignIn(edux.session)
+    val lmsSignIn = LmsSignIn(lms.session)
 
-    /** Signs out of both sites and Microsoft too, so the next sign-in asks for the account again. */
+    /** Signs out of every site and Microsoft too, so the next sign-in asks for the account again. */
     suspend fun signOut() {
         iuSessions.clear()
         scheduleCache.clear()
         edux.session.signOut()
+        // The LMS session is only cookies, which go below.
+        lms.session.expire()
+        lms.repository.clear()
         CookieManager.getInstance().apply {
             removeAllCookies(null)
             flush()
