@@ -52,9 +52,49 @@ class PortalApi(
                 "strQLSV_NguoiHoc_Id" to session.userId,
                 "strNgayBatDau" to from.format(PORTAL_DATE),
                 "strNgayKetThuc" to to.format(PORTAL_DATE),
+                "strChucNang_Id" to session.chucNangId,
+                "strNguoiThucHien_Id" to session.userId,
             ),
         )
         return parseSchedule(response.data)
+    }
+
+    /** The training programs the grades page (diemhoc.js) offers in its dropdown; it opens on the first. */
+    suspend fun programs(): List<Program> {
+        val response = callEncrypted(
+            action = "SV_ThongTin_MH/DSA4FSkuLyYVKC8CKTQuLyYVMygvKQkuIgPP",
+            func = "pkg_congthongtin_hssv_thongtin.LayThongTinChuongTrinhHoc",
+            params = listOf(
+                "strChucNang_Id" to session.gradesFunctionId,
+                "strQLSV_NguoiHoc_Id" to session.userId,
+                "strNguoiThucHien_Id" to session.userId,
+            ),
+        )
+        return parsePrograms(response.data)
+    }
+
+    suspend fun transcript(programId: String): Transcript {
+        val response = callEncrypted(
+            action = "SV_ThongTin_MH/CiQ1EDQgCS4iFSAxAiAPKSAv",
+            func = "pkg_congthongtin_hssv_thongtin.KetQuaHocTapCaNhan",
+            params = listOf(
+                "strChucNang_Id" to session.gradesFunctionId,
+                "strQLSV_NguoiHoc_Id" to session.userId,
+                "strDaoTao_ChuongTrinh_Id" to programId,
+                "strNguoiThucHien_Id" to session.userId,
+            ),
+        )
+        return parseTranscript(response.data)
+    }
+
+    /** Component scores of one course result ([CourseGrade.id]); the grades page sends nothing else with this call. */
+    suspend fun componentScores(courseResultId: String): List<ComponentAttempt> {
+        val response = callEncrypted(
+            action = "SV_ThongTin_MH/DSA4BRIFKCQsFSkgLykRKSAvFSkkLhUKCREP",
+            func = "pkg_congthongtin_hssv_thongtin.LayDSDiemThanhPhanTheoTKHP",
+            params = listOf("strDiem_NguoiHoc_TongKet_Id" to courseResultId),
+        )
+        return parseComponentScores(response.data)
     }
 
     /**
@@ -89,6 +129,7 @@ class PortalApi(
         return response.message ?: "Checked in."
     }
 
+    /** [params] are the fields the portal's page puts after `action`, `func` and `iM`, in its order. */
     private suspend fun callEncrypted(
         action: String,
         func: String,
@@ -99,8 +140,6 @@ class PortalApi(
             put("func", func)
             put("iM", PortalCrypto.IM)
             params.forEach { (key, value) -> put(key, value) }
-            put("strChucNang_Id", session.chucNangId)
-            put("strNguoiThucHien_Id", session.userId)
         }
         val encrypted = PortalCrypto.encrypt(payload.toString(), action.substringAfter('/'))
         return parseResponse(post(action, listOf("A" to encrypted)))

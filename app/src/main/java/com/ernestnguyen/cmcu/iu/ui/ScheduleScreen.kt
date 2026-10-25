@@ -260,14 +260,7 @@ private fun DayList(
             )
         }
         state.error?.let { error ->
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text(error, color = MaterialTheme.colorScheme.onErrorContainer)
-                        TextButton(onClick = onRetry) { Text("Try again") }
-                    }
-                }
-            }
+            item { ErrorCard(error, onRetry) }
         }
         if (entries.isEmpty() && !state.loading && state.error == null) {
             item {
@@ -281,6 +274,17 @@ private fun DayList(
         }
         items(entries, key = { it.id }) { entry ->
             EntryCard(entry = entry, onClick = { onOpen(entry) })
+        }
+    }
+}
+
+/** A failed refresh, shown above the rows that are still on screen. */
+@Composable
+internal fun ErrorCard(message: String, onRetry: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
+            TextButton(onClick = onRetry) { Text("Try again") }
         }
     }
 }

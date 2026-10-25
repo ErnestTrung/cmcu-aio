@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Grading
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Badge
@@ -46,6 +47,8 @@ import com.ernestnguyen.cmcu.edux.data.Session as EduxSession
 import com.ernestnguyen.cmcu.elearning.data.ElearningSession
 import com.ernestnguyen.cmcu.iu.portal.PortalApi
 import com.ernestnguyen.cmcu.iu.portal.Session as IuSession
+import com.ernestnguyen.cmcu.iu.ui.GradesScreen
+import com.ernestnguyen.cmcu.iu.ui.GradesViewModel
 import com.ernestnguyen.cmcu.iu.ui.ScheduleScreen
 import com.ernestnguyen.cmcu.iu.ui.ScheduleViewModel
 import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
@@ -59,13 +62,18 @@ import java.io.IOException
 @Serializable
 object ScheduleRoute
 
+/** The Grades tab: the IU portal's transcript. */
+@Serializable
+object GradesRoute
+
 private enum class Tab(val label: String, val icon: ImageVector, val route: Any) {
     Schedule("Schedule", Icons.Filled.CalendarMonth, ScheduleRoute),
+    Grades("Grades", Icons.AutoMirrored.Filled.Grading, GradesRoute),
     Courses("Courses", Icons.Filled.School, CoursesGraph),
 }
 
 /**
- * Every school site in one app: the IU portal under Schedule, EduX, the LMS and E-Learning
+ * Every school site in one app: the IU portal under Schedule and Grades, EduX, the LMS and E-Learning
  * together under Courses. With none signed in, the app signs in to all of them through one Microsoft sign-in;
  * after that, a site whose session runs out signs itself back in from its tab.
  */
@@ -115,7 +123,8 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
     }
     CoursesSignOutEffect(app, nav)
 
-    val onTabRoot = destination?.hasRoute<ScheduleRoute>() == true || destination?.hasRoute<CoursesRoute>() == true
+    val onTabRoot = destination?.hasRoute<ScheduleRoute>() == true || destination?.hasRoute<GradesRoute>() == true ||
+        destination?.hasRoute<CoursesRoute>() == true
     val missingCount = if (lmsSignedIn) missing?.size ?: 0 else 0
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -163,6 +172,12 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
                     )
                 }
             }
+            composable<GradesRoute> {
+                when (val session = iuSession) {
+                    null -> MicrosoftSignInScreen(listOf(app.iuSignIn))
+                    else -> GradesTab(app, session, freshSignIn = session.token != storedIuToken, onSignOut = signOut)
+                }
+            }
             coursesGraph(app, nav, onSignOut = signOut)
         }
     }
@@ -186,8 +201,7 @@ private fun ScheduleTab(
 ) {
     val context = LocalContext.current.applicationContext
     val viewModel = viewModel(key = session.token) {
-        val api = PortalApi(session, userAgent(context)) { url -> CookieManager.getInstance().getCookie(url) }
-        ScheduleViewModel(api, fallbackIp = session.portalIp, freshSignIn = freshSignIn) { weekStart, entries ->
+        ScheduleViewModel(portalApi(session, context), fallbackIp = session.portalIp, freshSignIn = freshSignIn) { weekStart, entries ->
             app.scheduleCache.save(weekStart, entries)
             CheckInWidget.refresh(context)
         }
@@ -202,4 +216,19 @@ private fun ScheduleTab(
     )
 }
 
-private fun userAgent(context: Context): String = WebSettings.getDefaultUserAgent(context)
+@Composable
+private fun GradesTab(app: AppContainer, session: IuSession, freshSignIn: Boolean, onSignOut: () -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val viewModel = viewModel(key = session.token) {
+        GradesViewModel(portalApi(session, context), freshSignIn = freshSignIn)
+    }
+    GradesScreen(
+        viewModel = viewModel,
+        onSignOut = onSignOut,
+        // Microsoft's cookies stay, so the tab signs straight back in.
+        onSessionExpired = { app.iuSessions.clear() },
+    )
+}
+
+private fun portalApi(session: IuSession, context: Context) =
+    PortalApi(session, WebSettings.getDefaultUserAgent(context)) { url -> CookieManager.getInstance().getCookie(url) }

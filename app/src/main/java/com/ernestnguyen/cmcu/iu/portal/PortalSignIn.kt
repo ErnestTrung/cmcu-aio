@@ -28,22 +28,23 @@ private const val FOLLOW_MICROSOFT_JS = """
 
 /**
  * Reads the session the portal's own `AFG()` puts on `edu.system` after Microsoft sign-in,
- * plus the id of the "Lịch cá nhân" entry from the menu list `getlistByUser_ChucNang` loads.
+ * plus the ids of the "Lịch cá nhân" and grades entries from the menu list `getlistByUser_ChucNang` loads.
  */
 private const val PROBE_JS = """
 (function () {
   try {
     var s = (typeof edu !== 'undefined' && edu) ? edu.system : null;
     if (!s || !s.tokenJWT || !s.userId) return null;
-    var list = s.dtChucNang || [], match = null;
+    var list = s.dtChucNang || [], match = null, grades = null;
     for (var i = 0; i < list.length; i++) {
       var file = String(list[i].DUONGDANFILE || '').toLowerCase();
       var name = String(list[i].TENCHUCNANG || '').toLowerCase();
-      if (file.indexOf('lichhoc') >= 0 || name.indexOf('lịch cá nhân') >= 0) { match = list[i].ID; break; }
+      if (match === null && (file.indexOf('lichhoc') >= 0 || name.indexOf('lịch cá nhân') >= 0)) match = list[i].ID;
+      if (grades === null && (file.indexOf('diemhoc') >= 0 || name.indexOf('kết quả học tập') >= 0 || name.indexOf('điểm học') >= 0)) grades = list[i].ID;
     }
     return JSON.stringify({
       token: s.tokenJWT, userId: s.userId, clientIP: s.clientIP || '',
-      chucNangId: match, currentChucNangId: s.strChucNang_Id || '', menuLoaded: list.length > 0
+      chucNangId: match, gradesChucNangId: grades, currentChucNangId: s.strChucNang_Id || '', menuLoaded: list.length > 0
     });
   } catch (e) { return null; }
 })();
@@ -54,6 +55,7 @@ private class Probe(
     val userId: String,
     val clientIp: String,
     val chucNangId: String?,
+    val gradesChucNangId: String?,
     val currentChucNangId: String,
     val menuLoaded: Boolean,
 )
@@ -106,6 +108,7 @@ private fun startSessionProbe(webView: WebView, cancelled: () -> Boolean, onFoun
                         userId = probe.userId,
                         chucNangId = probe.chucNangId ?: probe.currentChucNangId,
                         portalIp = probe.clientIp,
+                        gradesChucNangId = probe.gradesChucNangId.orEmpty(),
                     )
                 )
                 else -> {
@@ -130,6 +133,7 @@ private fun parseProbe(raw: String?): Probe? {
             userId = field("userId") ?: return null,
             clientIp = field("clientIP").orEmpty(),
             chucNangId = field("chucNangId"),
+            gradesChucNangId = field("gradesChucNangId"),
             currentChucNangId = field("currentChucNangId").orEmpty(),
             menuLoaded = (obj["menuLoaded"] as? JsonPrimitive)?.booleanOrNull == true,
         )

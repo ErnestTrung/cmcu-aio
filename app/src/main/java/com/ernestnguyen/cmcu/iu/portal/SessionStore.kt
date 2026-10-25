@@ -22,6 +22,7 @@ class SessionStore(context: Context) {
             userId = userId,
             chucNangId = prefs.getString(KEY_CHUC_NANG_ID, null).orEmpty(),
             portalIp = prefs.getString(KEY_PORTAL_IP, null).orEmpty(),
+            gradesChucNangId = prefs.getString(KEY_GRADES_CHUC_NANG_ID, null).orEmpty(),
         )
     }
 
@@ -31,6 +32,7 @@ class SessionStore(context: Context) {
             putString(KEY_USER_ID, session.userId)
             putString(KEY_CHUC_NANG_ID, session.chucNangId)
             putString(KEY_PORTAL_IP, session.portalIp)
+            putString(KEY_GRADES_CHUC_NANG_ID, session.gradesChucNangId)
         }
         _session.value = session
     }
@@ -45,5 +47,6 @@ class SessionStore(context: Context) {
         const val KEY_USER_ID = "user_id"
         const val KEY_CHUC_NANG_ID = "chuc_nang_id"
         const val KEY_PORTAL_IP = "portal_ip"
+        const val KEY_GRADES_CHUC_NANG_ID = "grades_chuc_nang_id"
     }
 }

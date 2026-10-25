@@ -24,7 +24,12 @@ data class Session(
     val chucNangId: String,
     /** IP the portal recorded at sign-in; used only when a fresh lookup fails. */
     val portalIp: String,
-)
+    /** `strChucNang_Id` of the grades ("diemhoc") menu entry; blank for sessions stored before grades, or if the menu had none. */
+    val gradesChucNangId: String = "",
+) {
+    /** What the grades page's calls carry as `strChucNang_Id`. */
+    val gradesFunctionId: String get() = gradesChucNangId.ifEmpty { chucNangId }
+}
 
 /** One row of `LayDSLichCaNhan`. Raw strings are kept where check-in echoes them back. */
 data class ScheduleEntry(
@@ -152,7 +157,7 @@ private fun JsonObject.toScheduleEntry(): ScheduleEntry? {
 }
 
 /** Field value as the portal's JavaScript would stringify it (numbers lose a trailing ".0"). */
-private fun JsonObject.text(key: String): String? {
+internal fun JsonObject.text(key: String): String? {
     val value = this[key] as? JsonPrimitive ?: return null
     if (value is JsonNull) return null
     val text = if (value.isString) {

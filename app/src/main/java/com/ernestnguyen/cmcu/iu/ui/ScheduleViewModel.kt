@@ -20,8 +20,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private const val OFFLINE_MESSAGE = "Couldn't reach the portal. Check your connection and try again."
-private const val REJECTED_MESSAGE = "The portal turned down this sign-in. Try again, or sign out and back in."
+internal const val OFFLINE_MESSAGE = "Couldn't reach the portal. Check your connection and try again."
+internal const val REJECTED_MESSAGE = "The portal turned down this sign-in. Try again, or sign out and back in."
 
 data class ScheduleUiState(
     val weekStart: LocalDate,
