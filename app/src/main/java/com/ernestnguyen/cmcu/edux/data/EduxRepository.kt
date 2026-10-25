@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import android.util.Log
 import android.util.LruCache
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.data.exam.ExamAvailability
 import com.ernestnguyen.cmcu.edux.data.exam.ExamCodec
 import com.ernestnguyen.cmcu.edux.data.exam.ExamPaper
@@ -23,6 +24,9 @@ import com.ernestnguyen.cmcu.edux.data.slide.SlideGrade
 import com.ernestnguyen.cmcu.edux.data.slide.SlideQuestion
 import com.ernestnguyen.cmcu.edux.data.slide.SlideQuestionAudio
 import com.ernestnguyen.cmcu.edux.data.slide.SlideQuestionCodec
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.unreachable
+import com.ernestnguyen.cmcu.ui.common.userText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -122,9 +126,9 @@ class EduxRepository(
         val found = api.findSession(documentId)
         found.chatId?.let { return@apiCall it }
         val lessonSession = found.id ?: api.initSession(SessionInit(modelId, documentId)).id
-            ?: throw ApiException(0, "The server didn't start a lesson session")
+            ?: throw ApiException(0, UiText(R.string.edux_error_no_lesson_session))
         api.createChatSession(ChatSessionRequest(title, lessonSession)).chatId
-            ?: throw ApiException(0, "The server didn't create a chat")
+            ?: throw ApiException(0, UiText(R.string.edux_error_no_chat))
     }
 
     /**
@@ -133,7 +137,7 @@ class EduxRepository(
      */
     suspend fun lessonSessionId(modelId: String, documentId: String): String = apiCall(json) {
         api.findSession(documentId).id ?: api.initSession(SessionInit(modelId, documentId)).id
-            ?: throw ApiException(0, "The server didn't start a lesson session")
+            ?: throw ApiException(0, UiText(R.string.edux_error_no_lesson_session))
     }
 
     /** The slide's next question, or null when the server has none left to give. */
@@ -168,7 +172,7 @@ class EduxRepository(
 
     suspend fun startExam(modelId: String): ExamPaper {
         val paper = ExamCodec.paper(apiCall(json) { api.startExam(ExamCodec.startBody(modelId)) }.requireOk())
-        if (paper.questions.isEmpty()) throw ApiException(0, "The server didn't generate any questions")
+        if (paper.questions.isEmpty()) throw ApiException(0, UiText(R.string.edux_error_no_questions))
         return paper
     }
 
@@ -184,12 +188,12 @@ class EduxRepository(
     /** The exam endpoints answer HTTP 200 even on failure, with the real status in `code`. */
     private fun Envelope<JsonObject>.requireOk(): JsonObject {
         val status = code?.toIntOrNull()
-        if (status != null && status !in 200..299) throw ApiException(status, message ?: "Request failed ($status)")
-        return data ?: throw ApiException(status ?: 0, message ?: "Empty response")
+        if (status != null && status !in 200..299) throw ApiException(status, message?.let(UiText::Raw) ?: UiText(R.string.edux_error_status, status))
+        return data ?: throw ApiException(status ?: 0, message?.let(UiText::Raw) ?: UiText(R.string.edux_error_empty))
     }
 }
 
 private const val TAG = "EduxRepository"
 
 /** IOExceptions from [EduxRepository] carry a message meant for the student. */
-val IOException.userMessage: String get() = message ?: "Couldn't reach EduX"
+val IOException.userMessage: UiText get() = userText(unreachable(R.string.site_edux))

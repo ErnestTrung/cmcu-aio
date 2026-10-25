@@ -2,6 +2,7 @@ package com.ernestnguyen.cmcu.edux.ui.chat
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.chat.ChatEvent
 import com.ernestnguyen.cmcu.edux.data.chat.ChatHistory
@@ -10,6 +11,8 @@ import com.ernestnguyen.cmcu.edux.data.chat.ChatRequests
 import com.ernestnguyen.cmcu.edux.data.chat.isShownToStudent
 import com.ernestnguyen.cmcu.edux.data.chat.tutorText
 import com.ernestnguyen.cmcu.edux.ui.ChatRoute
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.userText
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +31,7 @@ data class ChatUiState(
     /** The conversation ends on a student turn, possibly the hidden lesson brief. */
     val unanswered: Boolean = false,
     val generating: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
 ) {
     /** Nothing is answering the last student turn (a failed reply, or a brief the server seeded). */
     val canRetry: Boolean get() = !loading && !generating && unanswered
@@ -75,7 +78,7 @@ class ChatViewModel(app: EduxContainer, private val route: ChatRoute) : ViewMode
                 // The lesson viewer seeds the opening prompt; the website answers it straight away.
                 if (_state.value.canRetry) retry()
             } catch (e: IOException) {
-                _state.update { it.copy(loading = false, error = e.message ?: "Couldn't open this chat") }
+                _state.update { it.copy(loading = false, error = e.userText(UiText(R.string.chat_error_open))) }
             }
         }
     }
@@ -122,9 +125,9 @@ class ChatViewModel(app: EduxContainer, private val route: ChatRoute) : ViewMode
                 val taskId = repo.startCompletion(body)
                 pending?.takeIf { it.replyId == replyId }?.taskId = taskId
             } catch (e: IOException) {
-                fail(replyId, e.message ?: "Couldn't reach the tutor")
+                fail(replyId, e.userText(UiText(R.string.chat_error_unreachable)))
             } catch (_: TimeoutCancellationException) {
-                fail(replyId, "Couldn't connect to the live chat")
+                fail(replyId, UiText(R.string.chat_error_live))
             }
         }
     }
@@ -137,7 +140,7 @@ class ChatViewModel(app: EduxContainer, private val route: ChatRoute) : ViewMode
         when (event) {
             is ChatEvent.Append -> history.setContent(id, history.content(id) + event.text, done = false)
             is ChatEvent.Replace -> history.setContent(id, event.text, done = false)
-            is ChatEvent.Failed -> return fail(id, event.reason)
+            is ChatEvent.Failed -> return fail(id, event.reason?.let(UiText::Raw) ?: UiText(R.string.chat_error_no_answer))
             is ChatEvent.Finished -> return finish(id)
         }
         publish()
@@ -157,7 +160,7 @@ class ChatViewModel(app: EduxContainer, private val route: ChatRoute) : ViewMode
         publish()
     }
 
-    private fun fail(replyId: String, reason: String) {
+    private fun fail(replyId: String, reason: UiText) {
         if (pending?.replyId != replyId) return
         pending = null
         history.remove(replyId)

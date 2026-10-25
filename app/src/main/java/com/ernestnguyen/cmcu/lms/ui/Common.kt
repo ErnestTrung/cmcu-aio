@@ -9,9 +9,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.lms.data.SubmissionStatus
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.ui.common.MessageState
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.resolve
+import com.ernestnguyen.cmcu.ui.common.unreachable
+import com.ernestnguyen.cmcu.ui.common.userText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -19,7 +24,7 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 /** What a screen about one thing is showing: the thing, plus whether it's loading or failed to. */
-data class LoadableItem<T : Any>(val item: T? = null, val loading: Boolean = true, val error: String? = null)
+data class LoadableItem<T : Any>(val item: T? = null, val loading: Boolean = true, val error: UiText? = null)
 
 /** [com.ernestnguyen.cmcu.ui.common.ListViewModel] for a single thing. */
 abstract class ItemViewModel<T : Any> : ViewModel() {
@@ -34,7 +39,7 @@ abstract class ItemViewModel<T : Any> : ViewModel() {
             _state.value = try {
                 LoadableItem(fetch(), loading = false)
             } catch (e: IOException) {
-                _state.value.copy(loading = false, error = e.message ?: "Couldn't reach the LMS")
+                _state.value.copy(loading = false, error = e.userText(unreachable(R.string.site_lms)))
             }
         }
     }
@@ -53,7 +58,7 @@ fun <T : Any> ItemBody(state: LoadableItem<T>, onRetry: () -> Unit, modifier: Mo
     val item = state.item
     when {
         item != null -> content(item)
-        state.error != null -> MessageState(state.error, modifier, onRetry = onRetry)
+        state.error != null -> MessageState(state.error.resolve(), modifier, onRetry = onRetry)
         else -> LoadingState(modifier)
     }
 }
@@ -67,7 +72,7 @@ fun StatusChip(status: SubmissionStatus, modifier: Modifier = Modifier) {
         SubmissionStatus.Tone.Neutral -> colors.surfaceContainerHighest to colors.onSurfaceVariant
     }
     Surface(modifier, shape = MaterialTheme.shapes.small, color = container, contentColor = content) {
-        Text(status.label, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
+        Text(status.label.resolve(), Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
     }
 }
 

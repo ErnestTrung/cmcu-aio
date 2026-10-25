@@ -23,7 +23,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.data.net.SITE_URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -106,7 +108,7 @@ fun AudioButton(url: String, label: String, modifier: Modifier = Modifier) {
             Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = null)
         }
         Spacer(Modifier.width(8.dp))
-        Text(if (failed) "Can't play audio" else label)
+        Text(if (failed) stringResource(R.string.audio_failed) else label)
     }
 }
 

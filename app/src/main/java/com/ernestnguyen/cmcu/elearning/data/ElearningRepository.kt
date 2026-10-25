@@ -1,11 +1,14 @@
 package com.ernestnguyen.cmcu.elearning.data
 
 import android.webkit.MimeTypeMap
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.elearning.data.net.CourseDetail
 import com.ernestnguyen.cmcu.elearning.data.net.ElearningApi
 import com.ernestnguyen.cmcu.elearning.data.net.ElearningCourse
 import com.ernestnguyen.cmcu.elearning.data.net.ElearningException
 import com.ernestnguyen.cmcu.elearning.data.net.ItemContent
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.UserFacingException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -109,7 +112,7 @@ class ElearningRepository(
 
     /** Downloads a file a material page embeds, or reuses the copy from last time: the static host names files by their content. */
     suspend fun download(url: String, fallbackMimeType: String): DownloadedFile = withContext(Dispatchers.IO) {
-        val parsed = url.toHttpUrlOrNull() ?: throw IOException("The file's address isn't valid")
+        val parsed = url.toHttpUrlOrNull() ?: throw UserFacingException(UiText(R.string.elearning_error_bad_file_address))
         val name = parsed.pathSegments.lastOrNull { it.isNotBlank() }?.replace(UNSAFE_NAME_CHARS, "_") ?: "file"
         val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(fallbackMimeType)
         val file = File(filesDir, if ('.' !in name && extension != null) "$name.$extension" else name)
@@ -119,11 +122,11 @@ class ElearningRepository(
             http.newCall(Request.Builder().url(parsed).build()).execute().use { response ->
                 val body = response.body
                 if (!response.isSuccessful || body == null) {
-                    throw ElearningException(response.code, "E-Learning wouldn't send the file (error ${response.code})")
+                    throw ElearningException(response.code, UiText(R.string.elearning_error_file_status, response.code))
                 }
                 part.outputStream().use { body.byteStream().copyTo(it) }
             }
-            if (!part.renameTo(file)) throw IOException("Couldn't save the file")
+            if (!part.renameTo(file)) throw UserFacingException(UiText(R.string.common_save_failed))
         }
         val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: fallbackMimeType
         DownloadedFile(file, mimeType)

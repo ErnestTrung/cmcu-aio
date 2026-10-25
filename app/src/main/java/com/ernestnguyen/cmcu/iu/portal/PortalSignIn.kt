@@ -2,7 +2,9 @@ package com.ernestnguyen.cmcu.iu.portal
 
 import android.net.Uri
 import android.webkit.WebView
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.auth.SiteSignIn
+import com.ernestnguyen.cmcu.ui.common.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -63,8 +65,9 @@ private class Probe(
 /** Signs in to the student portal through its Microsoft link and stores the session its pages end up with. */
 class PortalSignIn(private val store: SessionStore) : SiteSignIn {
     override val siteName = "IU portal"
+    override val displayName = R.string.site_portal
 
-    override fun start(web: WebView, scope: CoroutineScope, finish: (failure: String?) -> Unit): SiteSignIn.Attempt {
+    override fun start(web: WebView, scope: CoroutineScope, finish: (failure: UiText?) -> Unit): SiteSignIn.Attempt {
         val attempt = object : SiteSignIn.Attempt {
             var done = false
             var followedMicrosoft = false

@@ -8,6 +8,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.exam.ExamAnswer
 import com.ernestnguyen.cmcu.edux.data.exam.ExamAvailability
@@ -15,6 +16,8 @@ import com.ernestnguyen.cmcu.edux.data.exam.ExamCodec
 import com.ernestnguyen.cmcu.edux.data.exam.ExamPaper
 import com.ernestnguyen.cmcu.edux.data.exam.ExamResult
 import com.ernestnguyen.cmcu.edux.data.userMessage
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.UserFacingException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -43,7 +46,7 @@ sealed interface PassageState {
     data object Loading : PassageState
     data class Text(val text: String) : PassageState
     data class Pages(val pages: List<Bitmap>) : PassageState
-    data class Unavailable(val reason: String) : PassageState
+    data class Unavailable(val reason: UiText) : PassageState
 }
 
 data class ExamUiState(
@@ -52,7 +55,7 @@ data class ExamUiState(
     val secondsLeft: Int? = null,
     val passage: PassageState? = null,
     /** A failure the screen shows once, then clears. */
-    val notice: String? = null,
+    val notice: UiText? = null,
 ) {
     val paper: ExamPaper? get() = (phase as? ExamPhase.Taking)?.paper
     val answeredCount: Int get() = paper?.questions?.count { ExamCodec.isAnswered(it, answers[it.id]) } ?: 0
@@ -104,7 +107,7 @@ class ExamViewModel(app: EduxContainer, private val modelId: String) : ViewModel
         val old = (_state.value.answers[questionId] as? ExamAnswer.Text)?.value.orEmpty()
         // The teacher turned pasting off; a big jump in one edit is a paste, not typing or a suggestion.
         if (paper.disallowPaste && text.length - old.length > PASTE_THRESHOLD) {
-            _state.update { it.copy(notice = "Pasting is turned off for this test") }
+            _state.update { it.copy(notice = UiText(R.string.exam_no_pasting)) }
             return
         }
         answer(questionId, ExamAnswer.Text(text))
@@ -138,7 +141,7 @@ class ExamViewModel(app: EduxContainer, private val modelId: String) : ViewModel
                 _state.update { it.copy(phase = ExamPhase.Done(result), secondsLeft = null) }
             } catch (e: IOException) {
                 // Back to the paper with the answers intact so the student can try submitting again.
-                _state.update { it.copy(phase = ExamPhase.Taking(paper), notice = "Couldn't submit: ${e.userMessage}") }
+                _state.update { it.copy(phase = ExamPhase.Taking(paper), notice = UiText(R.string.exam_submit_failed, e.userMessage)) }
             }
         }
     }
@@ -164,20 +167,20 @@ class ExamViewModel(app: EduxContainer, private val modelId: String) : ViewModel
         _state.update { it.copy(passage = PassageState.Loading) }
         val sessionId = (paper.sessionId as? JsonPrimitive)?.contentOrNull
         val passage = try {
-            if (sessionId == null) throw IOException("The test has no session")
+            if (sessionId == null) throw UserFacingException(UiText(R.string.exam_no_session))
             val bytes = repo.examPassage(sessionId)
             withContext(Dispatchers.IO) {
                 when (viewer) {
                     "pdf" -> PassageState.Pages(renderPdf(context, bytes))
                     "docx" -> PassageState.Text(docxText(bytes))
-                    "unsupported" -> PassageState.Unavailable("This passage's file type only opens on the website.")
+                    "unsupported" -> PassageState.Unavailable(UiText(R.string.exam_passage_unsupported))
                     else -> PassageState.Text(bytes.toString(Charsets.UTF_8))
                 }
             }
         } catch (e: IOException) {
             PassageState.Unavailable(e.userMessage)
         } catch (e: RuntimeException) {
-            PassageState.Unavailable("Couldn't open the passage")
+            PassageState.Unavailable(UiText(R.string.exam_passage_failed))
         }
         _state.update { it.copy(passage = passage) }
     }
@@ -212,7 +215,7 @@ class ExamViewModel(app: EduxContainer, private val modelId: String) : ViewModel
                 }.replace(Regex("\n{3,}"), "\n\n").trim()
             }
         }
-        throw IOException("The passage file is empty")
+        throw UserFacingException(UiText(R.string.exam_passage_empty))
     }
 
     private companion object {

@@ -14,6 +14,7 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,15 +43,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.elearning.ElearningContainer
 import com.ernestnguyen.cmcu.elearning.data.ExitBehavior
 import com.ernestnguyen.cmcu.elearning.data.net.API_HOST
 import com.ernestnguyen.cmcu.elearning.data.net.ELEARNING_HOST
 import com.ernestnguyen.cmcu.elearning.data.net.SITE_URL
 import com.ernestnguyen.cmcu.elearning.data.net.TENANT_ID
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.resolve
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -84,7 +89,7 @@ fun ElearningWebScreen(app: ElearningContainer, route: ElearningWebRoute, onBack
         fileCallback = null
     }
     val exitBehavior = ExitBehavior.of(route.exitBehavior)
-    val tell: (String) -> Unit = { message -> scope.launch { snackbar.showSnackbar(message) } }
+    val tell: (UiText) -> Unit = { message -> scope.launch { snackbar.showSnackbar(message.resolve(context)) } }
     // Leaving a started quiz can hand it in or leave its timer running, and the app's back skips the website's own warning.
     val leave: () -> Unit = {
         if (exitBehavior != null) {
@@ -105,15 +110,15 @@ fun ElearningWebScreen(app: ElearningContainer, route: ElearningWebRoute, onBack
     if (confirmingLeave && exitBehavior != null) {
         AlertDialog(
             onDismissRequest = { confirmingLeave = false },
-            title = { Text("Leave this quiz?") },
-            text = { Text(leaveWarning(exitBehavior)) },
+            title = { Text(stringResource(R.string.elearning_leave_quiz_title)) },
+            text = { Text(stringResource(leaveWarning(exitBehavior))) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingLeave = false
                     onBack()
-                }) { Text("Leave") }
+                }) { Text(stringResource(R.string.exam_leave)) }
             },
-            dismissButton = { TextButton(onClick = { confirmingLeave = false }) { Text("Stay") } },
+            dismissButton = { TextButton(onClick = { confirmingLeave = false }) { Text(stringResource(R.string.elearning_stay)) } },
         )
     }
 
@@ -122,11 +127,11 @@ fun ElearningWebScreen(app: ElearningContainer, route: ElearningWebRoute, onBack
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
                 },
                 actions = {
                     IconButton(onClick = { openInBrowser(context, (web?.url?.takeIf { it.startsWith("http") } ?: route.url).toUri(), tell) }) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open in your browser")
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.lms_open_in_browser))
                     }
                 },
             )
@@ -199,10 +204,11 @@ fun ElearningWebScreen(app: ElearningContainer, route: ElearningWebRoute, onBack
     }
 }
 
-private fun leaveWarning(behavior: ExitBehavior): String = when (behavior) {
-    ExitBehavior.SubmitQuiz -> "If you've started it, leaving hands in your answers as they are."
-    ExitBehavior.ContinueTimer -> "If you've started it, its timer keeps running while you're away."
-    ExitBehavior.StopTimer -> "If you've started it, its timer stops until you come back to it."
+@StringRes
+private fun leaveWarning(behavior: ExitBehavior): Int = when (behavior) {
+    ExitBehavior.SubmitQuiz -> R.string.elearning_leave_submits
+    ExitBehavior.ContinueTimer -> R.string.elearning_leave_timer_runs
+    ExitBehavior.StopTimer -> R.string.elearning_leave_timer_stops
 }
 
 /**

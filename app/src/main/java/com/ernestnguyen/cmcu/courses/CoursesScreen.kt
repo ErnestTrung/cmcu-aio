@@ -1,6 +1,7 @@
 package com.ernestnguyen.cmcu.courses
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Card
@@ -41,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -48,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ernestnguyen.cmcu.AppContainer
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.data.Session as EduxSession
 import com.ernestnguyen.cmcu.edux.data.net.Subject
 import com.ernestnguyen.cmcu.elearning.data.ElearningSession
@@ -59,6 +63,10 @@ import com.ernestnguyen.cmcu.lms.ui.MissingRow
 import com.ernestnguyen.cmcu.lms.ui.SectionHeader
 import com.ernestnguyen.cmcu.ui.common.ListBody
 import com.ernestnguyen.cmcu.ui.common.Loadable
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.resolve
+import com.ernestnguyen.cmcu.ui.common.unreachable
+import com.ernestnguyen.cmcu.ui.common.userText
 import com.ernestnguyen.cmcu.ui.theme.subjectTint
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -75,9 +83,9 @@ data class CoursesState(
     val lms: List<Course> = emptyList(),
     val elearning: List<ElearningCourse> = emptyList(),
     val loading: Boolean = true,
-    val eduxError: String? = null,
-    val lmsError: String? = null,
-    val elearningError: String? = null,
+    val eduxError: UiText? = null,
+    val lmsError: UiText? = null,
+    val elearningError: UiText? = null,
 ) {
     val subjects: List<CourseSubject> = mergeSubjects(edux, lms, elearning)
 }
@@ -106,17 +114,17 @@ class CoursesViewModel(private val app: AppContainer) : ViewModel() {
             val lmsSignedIn = app.lms.session.state.value is LmsSession.State.SignedIn
             val elearningSignedIn = app.elearning.session.state.value is ElearningSession.State.SignedIn
             val (edux, lms, elearning) = coroutineScope {
-                val edux = async { if (eduxSignedIn) site("EduX") { app.edux.repository.joinedSubjects() } else SiteResult(emptyList()) }
+                val edux = async { if (eduxSignedIn) site(R.string.site_edux) { app.edux.repository.joinedSubjects() } else SiteResult(emptyList()) }
                 val lms = async {
                     if (!lmsSignedIn) return@async SiteResult(emptyList())
-                    site("the LMS") {
+                    site(R.string.site_lms) {
                         coroutineScope {
                             val missing = async { app.lms.repository.refreshMissing() }
                             app.lms.repository.courses().also { missing.await() }
                         }
                     }
                 }
-                val elearning = async { if (elearningSignedIn) site("E-Learning") { app.elearning.repository.courses() } else SiteResult(emptyList()) }
+                val elearning = async { if (elearningSignedIn) site(R.string.site_elearning) { app.elearning.repository.courses() } else SiteResult(emptyList()) }
                 Triple(edux.await(), lms.await(), elearning.await())
             }
             _state.update {
@@ -133,12 +141,12 @@ class CoursesViewModel(private val app: AppContainer) : ViewModel() {
         }
     }
 
-    private class SiteResult<T>(val items: List<T>?, val error: String? = null)
+    private class SiteResult<T>(val items: List<T>?, val error: UiText? = null)
 
-    private suspend fun <T> site(name: String, fetch: suspend () -> List<T>): SiteResult<T> = try {
+    private suspend fun <T> site(@StringRes name: Int, fetch: suspend () -> List<T>): SiteResult<T> = try {
         SiteResult(fetch())
     } catch (e: IOException) {
-        SiteResult(null, e.message ?: "Couldn't reach $name")
+        SiteResult(null, e.userText(unreachable(name)))
     }
 }
 
@@ -150,12 +158,12 @@ fun CoursesScreen(
     eduxSignedIn: Boolean,
     lmsSignedIn: Boolean,
     elearningSignedIn: Boolean,
-    /** Sites the student skipped signing in to. */
-    skippedSites: List<String>,
+    /** Sites the student skipped signing in to, as `site_*` strings. */
+    skippedSites: List<Int>,
     onSignIn: () -> Unit,
     onOpenSubject: (CourseSubject) -> Unit,
     onOpenAssignment: (Assignment) -> Unit,
-    onSignOut: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val vm = viewModel { CoursesViewModel(app) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -177,18 +185,18 @@ fun CoursesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (choosing) "Choose subjects to show" else "Your subjects") },
+                title = { Text(stringResource(if (choosing) R.string.courses_choose_title else R.string.courses_title)) },
                 actions = {
                     if (choosing) {
-                        TextButton(onClick = { choosing = false }) { Text("Done") }
+                        TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.common_done)) }
                     } else {
                         if (subjects.isNotEmpty()) {
                             IconButton(onClick = { choosing = true }) {
-                                Icon(Icons.Filled.VisibilityOff, contentDescription = "Hide subjects")
+                                Icon(Icons.Filled.VisibilityOff, contentDescription = stringResource(R.string.courses_hide))
                             }
                         }
-                        IconButton(onClick = onSignOut) {
-                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
                         }
                     }
                 },
@@ -196,12 +204,12 @@ fun CoursesScreen(
         },
     ) { padding ->
         val errors = listOfNotNull(
-            state.eduxError?.let { "EduX: $it" },
-            state.lmsError?.let { "LMS: $it" },
-            state.elearningError?.let { "E-Learning: $it" },
+            state.eduxError?.let { "EduX: ${it.resolve()}" },
+            state.lmsError?.let { "LMS: ${it.resolve()}" },
+            state.elearningError?.let { "E-Learning: ${it.resolve()}" },
         )
         ListBody(
-            Loadable(subjects, state.loading, errors.joinToString("\n\n").ifEmpty { null }),
+            Loadable(subjects, state.loading, errors.joinToString("\n\n").ifEmpty { null }?.let(UiText::Raw)),
             vm::load,
             Modifier.padding(padding),
             empty = "",
@@ -209,10 +217,12 @@ fun CoursesScreen(
             contentPadding = PaddingValues(bottom = 8.dp),
         ) {
             for (site in skippedSites) {
-                item(key = "skipped:$site") { Banner("Not signed in to $site", "Sign in", onSignIn) }
+                item(key = "skipped:$site") {
+                    Banner(stringResource(R.string.courses_not_signed_in, stringResource(site)), stringResource(R.string.courses_sign_in), onSignIn)
+                }
             }
             for (error in errors) {
-                item(key = "error:$error") { Banner(error, "Try again", vm::load) }
+                item(key = "error:$error") { Banner(error, stringResource(R.string.common_try_again), vm::load) }
             }
 
             val showMissing = lmsSignedIn && !choosing && missing != null
@@ -220,28 +230,31 @@ fun CoursesScreen(
                 val missingList = missing.orEmpty()
                 val now = Instant.now()
                 item(key = "missing-header") {
-                    SectionHeader(if (missingList.isEmpty()) "Missing" else "Missing (${missingList.size})")
+                    SectionHeader(
+                        if (missingList.isEmpty()) stringResource(R.string.courses_missing)
+                        else stringResource(R.string.courses_missing_count, missingList.size),
+                    )
                 }
                 if (missingList.isEmpty()) {
                     item(key = "nothing-missing") {
                         ListItem(
                             leadingContent = { Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                            headlineContent = { Text("Nothing missing") },
-                            supportingContent = { Text("Everything past its due date has been turned in.") },
+                            headlineContent = { Text(stringResource(R.string.courses_nothing_missing)) },
+                            supportingContent = { Text(stringResource(R.string.courses_nothing_missing_detail)) },
                         )
                     }
                 }
                 items(missingList, key = { "missing:${it.courseId}:${it.id}" }) { assignment ->
                     MissingRow(assignment, now, onClick = { onOpenAssignment(assignment) })
                 }
-                item(key = "subjects-header") { SectionHeader("Subjects") }
+                item(key = "subjects-header") { SectionHeader(stringResource(R.string.courses_subjects)) }
             }
 
             val shown = if (choosing) subjects else subjects.filterNot { vm.isHidden(it, hiddenIds) }
             if (shown.isEmpty()) {
                 item(key = "no-subjects") {
                     Text(
-                        if (subjects.isEmpty()) "You have no subjects on EduX, the LMS or E-Learning yet." else "You've hidden all your subjects.",
+                        stringResource(if (subjects.isEmpty()) R.string.courses_no_subjects else R.string.courses_all_hidden),
                         Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -261,7 +274,7 @@ fun CoursesScreen(
                 item(key = "hidden") {
                     Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
                         TextButton(onClick = { choosing = true }) {
-                            Text(if (hiddenCount == 1) "1 hidden subject" else "$hiddenCount hidden subjects")
+                            Text(pluralStringResource(R.plurals.courses_hidden_count, hiddenCount, hiddenCount))
                         }
                     }
                 }

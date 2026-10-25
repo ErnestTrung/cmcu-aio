@@ -2,6 +2,7 @@ package com.ernestnguyen.cmcu.edux.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.data.chat.ChatSocket
 import com.ernestnguyen.cmcu.edux.data.net.ApiException
 import com.ernestnguyen.cmcu.edux.data.net.EduxApi
@@ -10,6 +11,7 @@ import com.ernestnguyen.cmcu.edux.data.net.PersistentCookieJar
 import com.ernestnguyen.cmcu.edux.data.net.User
 import com.ernestnguyen.cmcu.edux.data.net.apiCall
 import com.ernestnguyen.cmcu.edux.data.net.unwrapData
+import com.ernestnguyen.cmcu.ui.common.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
@@ -62,7 +64,7 @@ class Session(
         val code = (body?.get("code") as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
         if (code != null && code !in 200..299) {
             val reason = (body["detail"] as? JsonPrimitive ?: body["message"] as? JsonPrimitive)?.contentOrNull
-            throw ApiException(code, reason ?: "Sign-in failed")
+            throw ApiException(code, reason?.let(UiText::Raw) ?: UiText(R.string.edux_error_sign_in))
         }
         signedIn(fetchMe())
     }

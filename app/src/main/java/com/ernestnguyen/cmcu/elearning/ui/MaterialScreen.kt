@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -52,6 +53,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.elearning.ElearningContainer
 import com.ernestnguyen.cmcu.elearning.data.Activity
 import com.ernestnguyen.cmcu.elearning.data.EmbedKind
@@ -61,6 +63,10 @@ import com.ernestnguyen.cmcu.elearning.data.net.ElearningJson
 import com.ernestnguyen.cmcu.elearning.data.parseMaterial
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.ui.common.MessageState
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.resolve
+import com.ernestnguyen.cmcu.ui.common.unreachable
+import com.ernestnguyen.cmcu.ui.common.userText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,7 +76,7 @@ import java.io.IOException
 
 /** An article's content, read the way the website's article page reads it, which also marks it done. */
 class MaterialViewModel(app: ElearningContainer, private val route: ElearningMaterialRoute) : ViewModel() {
-    data class State(val blocks: List<MaterialBlock>? = null, val loading: Boolean = true, val error: String? = null)
+    data class State(val blocks: List<MaterialBlock>? = null, val loading: Boolean = true, val error: UiText? = null)
 
     private val repo = app.repository
     private val item = route.item
@@ -90,7 +96,7 @@ class MaterialViewModel(app: ElearningContainer, private val route: ElearningMat
             _state.value = try {
                 val content = repo.itemContent(route.courseCode, route.itemId)
                 if (!content.viewable) {
-                    State(loading = false, error = "This isn't open to you yet.")
+                    State(loading = false, error = UiText(R.string.elearning_material_not_open))
                 } else {
                     if (!opened) {
                         opened = true
@@ -101,7 +107,7 @@ class MaterialViewModel(app: ElearningContainer, private val route: ElearningMat
                     State(parseMaterial(ElearningJson, content.content.orEmpty()), loading = false)
                 }
             } catch (e: IOException) {
-                State(loading = false, error = e.message ?: "Couldn't reach E-Learning")
+                State(loading = false, error = e.userText(unreachable(R.string.site_elearning)))
             }
         }
     }
@@ -133,7 +139,7 @@ fun MaterialScreen(
         when {
             embed.kind == EmbedKind.Pdf -> opener.open(embed.url, "application/pdf")
             embed.url.toUri().host == ELEARNING_HOST -> onOpenPage(embed.url, route.title)
-            else -> openInBrowser(context, embed.url.toUri()) { message -> scope.tell(snackbar, message) }
+            else -> openInBrowser(context, embed.url.toUri()) { message -> scope.tell(snackbar, message.resolve(context)) }
         }
     }
 
@@ -142,10 +148,10 @@ fun MaterialScreen(
             TopAppBar(
                 title = { Text(route.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
                 },
                 actions = {
-                    IconButton(onClick = onOpenWebsite) { Icon(Icons.Filled.Language, contentDescription = "Open on the website") }
+                    IconButton(onClick = onOpenWebsite) { Icon(Icons.Filled.Language, contentDescription = stringResource(R.string.elearning_open_website)) }
                 },
             )
         },
@@ -154,7 +160,7 @@ fun MaterialScreen(
         val blocks = state.blocks
         val modifier = Modifier.padding(padding)
         when {
-            blocks != null && blocks.isEmpty() -> MessageState("There's nothing here the app can show.", modifier, onRetry = null)
+            blocks != null && blocks.isEmpty() -> MessageState(stringResource(R.string.elearning_material_empty), modifier, onRetry = null)
             blocks != null -> LazyColumn(
                 modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
@@ -167,7 +173,7 @@ fun MaterialScreen(
                     }
                 }
             }
-            state.error != null -> MessageState(state.error.orEmpty(), modifier, onRetry = vm::load)
+            state.error != null -> MessageState(state.error?.resolve().orEmpty(), modifier, onRetry = vm::load)
             else -> LoadingState(modifier)
         }
     }
@@ -218,11 +224,12 @@ private fun EmbedCard(embed: MaterialBlock.Embed, downloading: Boolean, onClick:
     }
 }
 
+@Composable
 private fun embedLabels(embed: MaterialBlock.Embed): Triple<ImageVector, String, String> = when (embed.kind) {
-    EmbedKind.Pdf -> Triple(Icons.Filled.PictureAsPdf, "PDF", "Opens in your PDF viewer")
-    EmbedKind.Video -> Triple(Icons.Filled.Movie, "Video", embed.url.toUri().host.orEmpty())
-    EmbedKind.Image -> Triple(Icons.Filled.Image, "Image", "Opens in your browser")
-    EmbedKind.Page -> Triple(Icons.Filled.Language, "Embedded page", embed.url.toUri().host.orEmpty())
+    EmbedKind.Pdf -> Triple(Icons.Filled.PictureAsPdf, stringResource(R.string.elearning_embed_pdf), stringResource(R.string.elearning_embed_pdf_hint))
+    EmbedKind.Video -> Triple(Icons.Filled.Movie, stringResource(R.string.lessons_video), embed.url.toUri().host.orEmpty())
+    EmbedKind.Image -> Triple(Icons.Filled.Image, stringResource(R.string.elearning_embed_image), stringResource(R.string.lms_opens_in_browser))
+    EmbedKind.Page -> Triple(Icons.Filled.Language, stringResource(R.string.elearning_embed_page), embed.url.toUri().host.orEmpty())
 }
 
 private fun CoroutineScope.tell(snackbar: SnackbarHostState, message: String) {

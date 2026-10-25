@@ -1,5 +1,6 @@
 package com.ernestnguyen.cmcu.ui.common
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,8 +17,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-/** Loads a list once, keeping the old rows on screen while a refresh runs. [siteName] fills the offline message. */
-abstract class ListViewModel<T>(private val siteName: String) : ViewModel() {
+/** Loads a list once, keeping the old rows on screen while a refresh runs. [site] fills the offline message. */
+abstract class ListViewModel<T>(@param:StringRes private val site: Int) : ViewModel() {
     private val _state = MutableStateFlow(Loadable<T>())
     val state: StateFlow<Loadable<T>> = _state
 
@@ -29,7 +30,7 @@ abstract class ListViewModel<T>(private val siteName: String) : ViewModel() {
             _state.value = try {
                 Loadable(fetch(), loading = false)
             } catch (e: IOException) {
-                _state.value.copy(loading = false, error = e.message ?: "Couldn't reach $siteName")
+                _state.value.copy(loading = false, error = e.userText(unreachable(site)))
             }
         }
     }
@@ -58,7 +59,7 @@ fun <T> ListBody(
 ) {
     when {
         state.items.isEmpty() && state.loading -> LoadingState(modifier)
-        state.items.isEmpty() && state.error != null -> MessageState(state.error, modifier, onRetry = onRefresh)
+        state.items.isEmpty() && state.error != null -> MessageState(state.error.resolve(), modifier, onRetry = onRefresh)
         else -> PullToRefreshBox(isRefreshing = state.loading, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
             if (state.items.isEmpty() && !showRowsWhenEmpty) {
                 MessageState(empty)

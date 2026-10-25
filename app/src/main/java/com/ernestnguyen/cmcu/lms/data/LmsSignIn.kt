@@ -2,10 +2,14 @@ package com.ernestnguyen.cmcu.lms.data
 
 import android.net.Uri
 import android.webkit.WebView
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.auth.SiteSignIn
 import com.ernestnguyen.cmcu.lms.data.net.LMS_HOST
 import com.ernestnguyen.cmcu.lms.data.net.LMS_URL
 import com.ernestnguyen.cmcu.lms.data.net.LmsException
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.unreachable
+import com.ernestnguyen.cmcu.ui.common.userText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -26,8 +30,9 @@ private const val CHECK_RETRY_MS = 500L
  */
 class LmsSignIn(private val session: LmsSession) : SiteSignIn {
     override val siteName = "LMS"
+    override val displayName = R.string.site_lms
 
-    override fun start(web: WebView, scope: CoroutineScope, finish: (failure: String?) -> Unit): SiteSignIn.Attempt {
+    override fun start(web: WebView, scope: CoroutineScope, finish: (failure: UiText?) -> Unit): SiteSignIn.Attempt {
         web.loadUrl(LOGIN_URL)
         return object : SiteSignIn.Attempt {
             var check: Job? = null
@@ -45,16 +50,16 @@ class LmsSignIn(private val session: LmsSession) : SiteSignIn {
         }
     }
 
-    private suspend fun confirm(): String? {
+    private suspend fun confirm(): UiText? {
         repeat(CHECK_ATTEMPTS) { attempt ->
             try {
                 session.signIn()
                 return null
             } catch (e: LmsException) {
-                if (e.status != 401 || attempt == CHECK_ATTEMPTS - 1) return e.message
+                if (e.status != 401 || attempt == CHECK_ATTEMPTS - 1) return e.text
                 delay(CHECK_RETRY_MS)
             } catch (e: IOException) {
-                return e.message ?: "Couldn't reach the LMS"
+                return e.userText(unreachable(R.string.site_lms))
             }
         }
         return null

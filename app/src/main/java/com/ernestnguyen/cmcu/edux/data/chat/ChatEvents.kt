@@ -15,7 +15,8 @@ sealed interface ChatEvent {
 
     data class Append(override val chatId: String, override val messageId: String?, val text: String) : ChatEvent
     data class Replace(override val chatId: String, override val messageId: String?, val text: String) : ChatEvent
-    data class Failed(override val chatId: String, override val messageId: String?, val reason: String) : ChatEvent
+    /** [reason] is the server's, when it gave one. */
+    data class Failed(override val chatId: String, override val messageId: String?, val reason: String?) : ChatEvent
     data class Finished(override val chatId: String, override val messageId: String?) : ChatEvent
 }
 
@@ -38,7 +39,7 @@ object ChatEventParser {
                 val error = body["error"]
                 if (error != null && error !is JsonNull) {
                     val reason = (error as? JsonObject)?.string("message") ?: (error as? JsonPrimitive)?.contentOrNull
-                    add(ChatEvent.Failed(chatId, messageId, reason ?: "The tutor couldn't answer"))
+                    add(ChatEvent.Failed(chatId, messageId, reason))
                     return@buildList
                 }
                 val delta = ((body["choices"] as? JsonArray)?.firstOrNull() as? JsonObject)

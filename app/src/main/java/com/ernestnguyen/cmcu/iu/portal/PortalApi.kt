@@ -1,5 +1,8 @@
 package com.ernestnguyen.cmcu.iu.portal
 
+import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.UserFacing
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -31,7 +34,8 @@ private val API_BASES = mapOf(
 
 class SessionExpiredException : IOException("Session expired")
 
-class PortalException(message: String) : Exception(message)
+/** The portal turned something down, in its own words or the app's. */
+class PortalException(override val text: UiText) : Exception(text.toString()), UserFacing
 
 internal class PortalResponse(val data: JsonElement?, val message: String?)
 
@@ -102,7 +106,7 @@ class PortalApi(
      * `save_TuGhiNhan` (lichgiang.js). That request carries no `iM`, so it is not encrypted.
      * Returns the portal's message.
      */
-    suspend fun checkIn(entry: ScheduleEntry, keyword: String, ip: String): String {
+    suspend fun checkIn(entry: ScheduleEntry, keyword: String, ip: String): UiText {
         val action = "CC_ThongTin/Them_QLSV_NguoiHoc_TuGhiNhan"
         val response = parseResponse(
             post(
@@ -126,7 +130,7 @@ class PortalApi(
                 ),
             )
         )
-        return response.message ?: "Checked in."
+        return response.message?.let(UiText::Raw) ?: UiText(R.string.schedule_checked_in)
     }
 
     /** [params] are the fields the portal's page puts after `action`, `func` and `iM`, in its order. */
@@ -200,11 +204,11 @@ internal fun parseResponse(body: String): PortalResponse {
         Json.parseToJsonElement(body) as? JsonObject
     } catch (e: SerializationException) {
         null
-    } ?: throw PortalException("Unexpected response from the portal.")
+    } ?: throw PortalException(UiText(R.string.portal_error_unexpected))
 
     val message = (root["Message"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
     if ((root["Success"] as? JsonPrimitive)?.booleanOrNull != true) {
-        throw PortalException(message ?: "The portal rejected the request.")
+        throw PortalException(message?.let(UiText::Raw) ?: UiText(R.string.portal_error_rejected))
     }
     val data = root["Data"]
     val encrypted = ((data as? JsonObject)?.get("B") as? JsonPrimitive)?.contentOrNull
@@ -213,7 +217,7 @@ internal fun parseResponse(body: String): PortalResponse {
             Json.parseToJsonElement(PortalCrypto.decrypt(encrypted, PortalCrypto.IM))
         } catch (e: IllegalArgumentException) {
             // Bad Base64 or JSON (SerializationException is an IllegalArgumentException).
-            throw PortalException("Couldn't read the portal's response.")
+            throw PortalException(UiText(R.string.portal_error_unreadable))
         }
     } else {
         data

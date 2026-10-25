@@ -34,11 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.lms.LmsContainer
 import com.ernestnguyen.cmcu.lms.data.LmsLink
 import com.ernestnguyen.cmcu.lms.data.awaitingSubmission
@@ -49,11 +51,12 @@ import com.ernestnguyen.cmcu.lms.data.net.Assignment
 import com.ernestnguyen.cmcu.lms.data.plainText
 import com.ernestnguyen.cmcu.lms.data.points
 import com.ernestnguyen.cmcu.lms.data.status
-import com.ernestnguyen.cmcu.lms.data.submissionTypesLabel
+import com.ernestnguyen.cmcu.lms.data.submissionTypeNames
 import com.ernestnguyen.cmcu.ui.common.MessageState
+import com.ernestnguyen.cmcu.ui.common.appLocale
+import com.ernestnguyen.cmcu.ui.common.resolve
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Locale
 
 class AssignmentViewModel(app: LmsContainer, private val courseId: String, private val assignmentId: String) : ItemViewModel<Assignment>() {
     private val repo = app.repository
@@ -80,7 +83,7 @@ fun LmsAssignmentScreen(app: LmsContainer, route: LmsAssignmentRoute, onBack: ()
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
                 },
             )
         },
@@ -93,7 +96,7 @@ fun LmsAssignmentScreen(app: LmsContainer, route: LmsAssignmentRoute, onBack: ()
                 HorizontalDivider()
                 val description = assignment.description?.takeIf(String::isNotBlank)
                 if (description == null) {
-                    MessageState("This assignment has no description.", Modifier.weight(1f))
+                    MessageState(stringResource(R.string.lms_assignment_no_description), Modifier.weight(1f))
                 } else {
                     HtmlContent(description, Modifier.weight(1f).fillMaxWidth(), onLink = { opener.open(LmsLink.parse(it)) })
                 }
@@ -106,21 +109,25 @@ fun LmsAssignmentScreen(app: LmsContainer, route: LmsAssignmentRoute, onBack: ()
 private fun Details(assignment: Assignment, onOpenOnLms: (url: String) -> Unit) {
     val now = Instant.now()
     val zone = ZoneId.systemDefault()
-    val locale = Locale.getDefault()
+    val locale = appLocale()
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         assignment.status()?.let { StatusChip(it) }
-        assignment.due?.let { Fact(Icons.Filled.Event, "Due ${dateTimeLabel(it, now, zone, locale)}") }
-        assignment.pointsPossible?.let { Fact(Icons.Filled.Grade, "${it.points()} points") }
-        submissionTypesLabel(assignment.submissionTypes)?.let { Fact(Icons.Filled.FileUpload, it) }
-        instant(assignment.submission?.submittedAt)?.let { Fact(Icons.Filled.CheckCircle, "Turned in ${dateTimeLabel(it, now, zone, locale)}") }
+        assignment.due?.let { Fact(Icons.Filled.Event, stringResource(R.string.lms_due, dateTimeLabel(it, now, zone, locale).resolve())) }
+        assignment.pointsPossible?.let { Fact(Icons.Filled.Grade, stringResource(R.string.lms_points, it.points())) }
+        submissionTypeNames(assignment.submissionTypes).takeIf { it.isNotEmpty() }?.let { names ->
+            Fact(Icons.Filled.FileUpload, names.map { stringResource(it) }.joinToString(stringResource(R.string.common_list_separator)))
+        }
+        instant(assignment.submission?.submittedAt)?.let {
+            Fact(Icons.Filled.CheckCircle, stringResource(R.string.lms_turned_in, dateTimeLabel(it, now, zone, locale).resolve()))
+        }
         if (assignment.lockedForUser) {
-            Fact(Icons.Filled.Lock, assignment.lockExplanation?.let(::plainText)?.ifEmpty { null } ?: "This assignment is locked")
+            Fact(Icons.Filled.Lock, assignment.lockExplanation?.let(::plainText)?.ifEmpty { null } ?: stringResource(R.string.lms_assignment_locked))
         }
         assignment.htmlUrl?.let { url ->
             if (assignment.awaitingSubmission) {
-                Button(onClick = { onOpenOnLms(url) }, Modifier.fillMaxWidth()) { OpenOnLmsLabel("Submit on the LMS") }
+                Button(onClick = { onOpenOnLms(url) }, Modifier.fillMaxWidth()) { OpenOnLmsLabel(stringResource(R.string.lms_submit_on_lms)) }
             } else {
-                OutlinedButton(onClick = { onOpenOnLms(url) }, Modifier.fillMaxWidth()) { OpenOnLmsLabel("Open on the LMS") }
+                OutlinedButton(onClick = { onOpenOnLms(url) }, Modifier.fillMaxWidth()) { OpenOnLmsLabel(stringResource(R.string.lms_open_on_lms)) }
             }
         }
     }

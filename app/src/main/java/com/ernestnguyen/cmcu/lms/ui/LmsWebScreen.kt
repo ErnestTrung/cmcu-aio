@@ -35,8 +35,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.viewinterop.AndroidView
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.lms.LmsContainer
 import com.ernestnguyen.cmcu.lms.data.LmsLink
 import com.ernestnguyen.cmcu.lms.data.net.LMS_HOST
@@ -73,11 +75,11 @@ fun LmsWebScreen(app: LmsContainer, route: LmsWebRoute, onBack: () -> Unit, onNa
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
                 },
                 actions = {
                     IconButton(onClick = { opener.open(LmsLink.External(web?.url ?: route.url)) }) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open in your browser")
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.lms_open_in_browser))
                     }
                 },
             )

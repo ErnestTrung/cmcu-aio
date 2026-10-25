@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -56,8 +58,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -65,10 +69,11 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.iu.portal.ScheduleEntry
+import com.ernestnguyen.cmcu.ui.common.appLocale
+import com.ernestnguyen.cmcu.ui.common.resolve
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -88,12 +93,13 @@ fun ScheduleScreen(
     /** The home-screen widget asked to check in to the current class. */
     checkInRequested: Boolean,
     onCheckInRequestHandled: () -> Unit,
-    onSignOut: () -> Unit,
+    onOpenSettings: () -> Unit,
     onSessionExpired: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val checkIn by viewModel.checkIn.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     LaunchedEffect(state.sessionExpired) {
         if (state.sessionExpired) onSessionExpired()
@@ -111,7 +117,7 @@ fun ScheduleScreen(
     LaunchedEffect(viewModel) {
         viewModel.state.map { it.notice }.filterNotNull().collect { notice ->
             viewModel.noticeShown()
-            snackbar.showSnackbar(notice)
+            snackbar.showSnackbar(notice.resolve(context))
         }
     }
 
@@ -121,7 +127,7 @@ fun ScheduleScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Schedule")
+                        Text(stringResource(R.string.schedule_title))
                         Text(
                             weekLabel(state.weekStart),
                             style = MaterialTheme.typography.bodySmall,
@@ -131,10 +137,10 @@ fun ScheduleScreen(
                 },
                 actions = {
                     IconButton(onClick = viewModel::goToToday) {
-                        Icon(painterResource(R.drawable.ic_today), contentDescription = "Today")
+                        Icon(painterResource(R.drawable.ic_today), contentDescription = stringResource(R.string.schedule_today))
                     }
-                    IconButton(onClick = onSignOut) {
-                        Icon(painterResource(R.drawable.ic_logout), contentDescription = "Sign out")
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
                     }
                 },
             )
@@ -176,7 +182,7 @@ private fun WeekStrip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onPrevious) {
-            Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = "Previous week")
+            Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = stringResource(R.string.schedule_previous_week))
         }
         state.weekDays.forEach { day ->
             DayCell(
@@ -189,7 +195,7 @@ private fun WeekStrip(
             )
         }
         IconButton(onClick = onNext) {
-            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = "Next week")
+            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = stringResource(R.string.schedule_next_week))
         }
     }
 }
@@ -225,7 +231,7 @@ private fun DayCell(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
-            day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+            day.dayOfWeek.getDisplayName(TextStyle.SHORT, appLocale()),
             style = MaterialTheme.typography.labelSmall,
             color = content,
             maxLines = 1,
@@ -254,18 +260,18 @@ private fun DayList(
     ) {
         item {
             Text(
-                state.selectedDay.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())),
+                state.selectedDay.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", appLocale())),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         state.error?.let { error ->
-            item { ErrorCard(error, onRetry) }
+            item { ErrorCard(error.resolve(), onRetry) }
         }
         if (entries.isEmpty() && !state.loading && state.error == null) {
             item {
                 Text(
-                    "No classes this day.",
+                    stringResource(R.string.schedule_no_classes),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 24.dp),
@@ -284,7 +290,7 @@ internal fun ErrorCard(message: String, onRetry: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
-            TextButton(onClick = onRetry) { Text("Try again") }
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.common_try_again)) }
         }
     }
 }
@@ -300,11 +306,11 @@ private fun EntryCard(entry: ScheduleEntry, onClick: () -> Unit) {
             ) {
                 Text(timeLine(entry), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Text(entry.subject, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                listOfNotNull(entry.room?.let { "Room $it" }, entry.classSection, entry.lecturer).forEach {
+                listOfNotNull(entry.room?.let { stringResource(R.string.schedule_room, it) }, entry.classSection, entry.lecturer).forEach {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (entry.isExam) {
-                    Text("Exam", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.schedule_exam), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
                 }
                 entry.attendance?.let {
                     Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
@@ -332,7 +338,7 @@ internal fun CheckInSheet(
             Text(entry.subject, style = MaterialTheme.typography.titleLarge)
             Text(
                 listOfNotNull(
-                    entry.date.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())),
+                    entry.date.format(DateTimeFormatter.ofPattern("EEE d MMM", appLocale())),
                     timeLine(entry),
                     entry.room,
                 ).joinToString(" · "),
@@ -343,13 +349,13 @@ internal fun CheckInSheet(
                 Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
             }
             if (entry.isExam) {
-                Text("Check-in isn't available for exams.", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.schedule_no_check_in_for_exams), style = MaterialTheme.typography.bodyMedium)
                 return@Column
             }
             OutlinedTextField(
                 value = keyword,
                 onValueChange = { keyword = it },
-                label = { Text("Attendance keyword") },
+                label = { Text(stringResource(R.string.schedule_keyword)) },
                 singleLine = true,
                 enabled = !state.sending,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -366,10 +372,10 @@ internal fun CheckInSheet(
                 }
             }
             Text(
-                "IP shown to the lecturer: " + when {
-                    state.ip == null -> "looking up…"
-                    state.ip.isBlank() -> "unknown"
-                    else -> state.ip
+                when {
+                    state.ip == null -> stringResource(R.string.schedule_ip_looking_up)
+                    state.ip.isBlank() -> stringResource(R.string.schedule_ip_unknown)
+                    else -> stringResource(R.string.schedule_ip, state.ip)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -386,12 +392,12 @@ internal fun CheckInSheet(
                         color = LocalContentColor.current,
                     )
                 } else {
-                    Text("Check in")
+                    Text(stringResource(R.string.schedule_check_in))
                 }
             }
             state.result?.let {
                 Text(
-                    it,
+                    it.resolve(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (state.succeeded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 )
@@ -403,17 +409,19 @@ internal fun CheckInSheet(
 private fun classColor(entry: ScheduleEntry) =
     CLASS_COLORS[Math.floorMod(entry.classSectionId.hashCode(), CLASS_COLORS.size)]
 
+@Composable
 private fun timeLine(entry: ScheduleEntry): String {
     val detail = when {
         entry.isExam -> entry.examShift
-        entry.firstPeriod != null -> "Periods ${entry.firstPeriod}–${entry.lastPeriod ?: entry.firstPeriod}"
+        entry.firstPeriod != null -> stringResource(R.string.schedule_periods, entry.firstPeriod, entry.lastPeriod ?: entry.firstPeriod)
         else -> null
     }
     return listOfNotNull(entry.timeRange, detail).joinToString(" · ")
 }
 
+@Composable
 private fun weekLabel(start: LocalDate): String {
     val end = start.plusDays(6)
-    val format = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
-    return "${start.format(format)} – ${end.format(format)} ${end.year}"
+    val format = DateTimeFormatter.ofPattern("d MMM", appLocale())
+    return stringResource(R.string.schedule_week, start.format(format), end.format(format), end.year)
 }

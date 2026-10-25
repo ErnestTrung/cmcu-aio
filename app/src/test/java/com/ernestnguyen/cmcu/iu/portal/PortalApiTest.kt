@@ -1,5 +1,6 @@
 package com.ernestnguyen.cmcu.iu.portal
 
+import com.ernestnguyen.cmcu.ui.common.UiText
 import java.time.LocalDate
 import java.util.Locale
 import kotlinx.serialization.json.Json
@@ -54,7 +55,7 @@ class PortalApiTest {
         val error = assertThrows(PortalException::class.java) {
             parseResponse("""{"Success":false,"Message":"Từ khóa không đúng","Data":null}""")
         }
-        assertEquals("Từ khóa không đúng", error.message)
+        assertEquals(UiText.Raw("Từ khóa không đúng"), error.text)
     }
 
     @Test

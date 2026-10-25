@@ -68,6 +68,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +80,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.SlideContent
 import com.ernestnguyen.cmcu.edux.data.net.LessonDocument
@@ -87,6 +90,7 @@ import com.ernestnguyen.cmcu.edux.ui.common.AudioButton
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.edux.ui.common.Markdown
 import com.ernestnguyen.cmcu.ui.common.MessageState
+import com.ernestnguyen.cmcu.ui.common.resolve
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,7 +117,7 @@ fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit, onA
                         Text(current?.title ?: route.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (docs.isNotEmpty()) {
                             Text(
-                                "${pager.currentPage + 1} of ${docs.size} · ${route.name}",
+                                stringResource(R.string.slides_position, pager.currentPage + 1, docs.size, route.name),
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -122,7 +126,7 @@ fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit, onA
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
                 },
             )
         },
@@ -137,7 +141,7 @@ fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit, onA
                         SlideStatus(current, state.questions[current.id], Modifier.weight(1f))
                         Button(onClick = { onAskTutor(current) }) {
                             Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null)
-                            Text("Ask the tutor", Modifier.padding(start = 8.dp))
+                            Text(stringResource(R.string.chat_ask), Modifier.padding(start = 8.dp))
                         }
                     }
                 }
@@ -147,7 +151,7 @@ fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit, onA
         val modifier = Modifier.padding(padding)
         when {
             docs.isEmpty() && state.loading -> LoadingState(modifier)
-            docs.isEmpty() -> MessageState(state.error ?: "This tutor has no slides yet.", modifier, onRetry = vm::loadDocuments)
+            docs.isEmpty() -> MessageState(state.error?.resolve() ?: stringResource(R.string.slides_none), modifier, onRetry = vm::loadDocuments)
             else -> HorizontalPager(pager, modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { docs[it].id }) { page ->
                 val doc = docs[page]
                 if (doc.isVideo) {
@@ -155,7 +159,7 @@ fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit, onA
                 } else {
                     when (val slide = state.slides[doc.id] ?: SlideState.Loading) {
                         SlideState.Loading -> LoadingState()
-                        is SlideState.Failed -> MessageState(slide.reason, onRetry = { vm.retry(doc.id) })
+                        is SlideState.Failed -> MessageState(slide.reason.resolve(), onRetry = { vm.retry(doc.id) })
                         is SlideState.Loaded -> SlidePage(
                             app,
                             slide.content,
@@ -184,16 +188,17 @@ private fun SlideStatus(doc: LessonDocument, question: QuestionState?, modifier:
     when {
         passed -> Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text("Passed", Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.slides_passed), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge)
         }
         live != null && live.passCount > 0 -> Text(
-            "${live.correctCount} of ${live.passCount} right answers to pass",
+            pluralStringResource(R.plurals.slides_progress_to_pass, live.passCount, live.correctCount, live.passCount),
             modifier,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         doc.hasQuestions -> Text(
-            doc.passQuestions?.let { "$it right answers to pass" } ?: "Has questions",
+            doc.passQuestions?.toIntOrNull()?.let { pluralStringResource(R.plurals.lessons_right_to_pass, it, it) }
+                ?: stringResource(R.string.slides_has_questions),
             modifier,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -245,7 +250,7 @@ private fun SlidePage(
             LessonNotes(slide.notes, slide.audioUrl)
         }
         if (slide.image == null && slide.notes == null) {
-            Text("This slide has no content yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.slides_no_content), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (question != null) {
             QuestionCard(question, onPick, onCheck, onNext, onRetryQuestion, onAdvance)
@@ -265,18 +270,18 @@ private fun LessonNotes(notes: String?, audioUrl: String?) {
         Row(
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(enabled = notes != null, onClickLabel = if (expanded) "Hide notes" else "Show notes") {
+                .clickable(enabled = notes != null, onClickLabel = stringResource(if (expanded) R.string.slides_hide_notes else R.string.slides_show_notes)) {
                     expanded = !expanded
                 }
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Lesson notes", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.slides_notes), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             if (notes != null) {
                 Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
             }
         }
-        audioUrl?.let { AudioButton(it, "Listen") }
+        audioUrl?.let { AudioButton(it, stringResource(R.string.slides_listen)) }
         if (notes != null) {
             AnimatedVisibility(expanded) { Markdown(notes, Modifier.fillMaxWidth()) }
         }
@@ -298,7 +303,7 @@ private fun QuestionCard(
             CircularProgressIndicator()
         }
         QuestionState.None -> Unit
-        is QuestionState.Failed -> MessageState(state.reason, onRetry = onRetry)
+        is QuestionState.Failed -> MessageState(state.reason.resolve(), onRetry = onRetry)
         is QuestionState.Loaded -> LoadedQuestion(state, onPick, onCheck, onNext, onAdvance)
     }
 }
@@ -316,18 +321,18 @@ private fun LoadedQuestion(
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Question", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.slides_question), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.weight(1f))
                 if (state.passCount > 0) {
                     Text(
-                        "${state.correctCount}/${state.passCount} right to pass",
+                        stringResource(R.string.slides_question_progress, state.correctCount, state.passCount),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             if (!(q.hideText && state.audio.questionUrl != null)) Markdown(q.text, Modifier.fillMaxWidth())
-            state.audio.questionUrl?.let { AudioButton(it, "Listen to the question") }
+            state.audio.questionUrl?.let { AudioButton(it, stringResource(R.string.slides_listen_question)) }
 
             for ((letter, text) in q.choices) {
                 ChoiceRow(
@@ -342,7 +347,7 @@ private fun LoadedQuestion(
                 )
             }
 
-            state.notice?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            state.notice?.let { Text(it.resolve(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
             grade?.let { Verdict(it) }
 
@@ -350,15 +355,15 @@ private fun LoadedQuestion(
                 when {
                     grade == null -> Button(onClick = onCheck, enabled = state.picked != null && !state.checking) {
                         if (state.checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Text("Check")
+                        else Text(stringResource(R.string.slides_check))
                     }
                     grade.isCorrect -> Button(onClick = { if (grade.isCompleted) onAdvance() else onNext() }, enabled = !state.checking) {
                         if (state.checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Text(if (grade.isCompleted) "Next slide" else "Next question")
+                        else Text(stringResource(if (grade.isCompleted) R.string.slides_next_slide else R.string.slides_next_question))
                     }
                     else -> Button(onClick = onNext, enabled = !state.checking) {
                         if (state.checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Text("Try another question")
+                        else Text(stringResource(R.string.slides_another_question))
                     }
                 }
             }
@@ -396,12 +401,12 @@ private fun ChoiceRow(
         RadioButton(selected = picked, onClick = null, enabled = enabled)
         Text("$letter.", Modifier.padding(horizontal = 8.dp), fontWeight = FontWeight.SemiBold)
         if (hideText && audio != null) {
-            AudioButton(audio, "Listen")
+            AudioButton(audio, stringResource(R.string.slides_listen))
         } else {
             Markdown(text, Modifier.weight(1f))
         }
         if (grade != null && correct) {
-            Icon(Icons.Filled.CheckCircle, contentDescription = "Correct answer", tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.slides_correct_answer), tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -414,17 +419,17 @@ private fun Verdict(grade: SlideGrade) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            if (grade.isCorrect) "Correct" else "Not quite",
+            stringResource(if (grade.isCorrect) R.string.slides_correct else R.string.slides_not_quite),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
         )
         if (!grade.isCorrect && grade.correctAnswer != null) {
-            Text("Correct answer: ${grade.correctAnswer}.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.slides_correct_answer_was, grade.correctAnswer), style = MaterialTheme.typography.bodyMedium)
             grade.correctAnswerText?.let { Markdown(it, Modifier.fillMaxWidth()) }
         }
         grade.explanation?.let { Markdown(it, Modifier.fillMaxWidth()) }
         if (grade.isCompleted) {
-            Text("You passed this slide.", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.slides_you_passed), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -438,17 +443,17 @@ private fun VideoPage(doc: LessonDocument) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(Icons.Filled.PlayCircle, contentDescription = null, Modifier.height(64.dp).aspectRatio(1f), tint = MaterialTheme.colorScheme.primary)
-        Text(doc.title ?: "Lesson video", style = MaterialTheme.typography.titleMedium)
+        Text(doc.title ?: stringResource(R.string.slides_video), style = MaterialTheme.typography.titleMedium)
         val url = doc.videoUrl
         if (url == null) {
-            Text("This video has no link yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.slides_video_no_link), color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             Button(onClick = {
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
                 } catch (_: ActivityNotFoundException) {
                 }
-            }) { Text("Watch video") }
+            }) { Text(stringResource(R.string.slides_watch_video)) }
         }
     }
 }
@@ -479,7 +484,7 @@ private fun ZoomDialog(bitmap: Bitmap, onDismiss: () -> Unit) {
                 },
             )
             IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White)
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.common_close), tint = Color.White)
             }
         }
     }

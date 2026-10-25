@@ -1,0 +1,51 @@
+package com.ernestnguyen.cmcu.settings
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.ui.theme.CmcuTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class SettingsScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val signOut = context.getString(R.string.settings_sign_out)
+    private var signedOut = 0
+
+    @Test
+    fun signingOutAsksFirst() {
+        show()
+        compose.onNodeWithText(signOut).performClick()
+        assertEquals(0, signedOut)
+        // The row and the dialog's button both say it; the dialog's is drawn last.
+        compose.onAllNodesWithText(signOut).onLast().performClick()
+        assertEquals(1, signedOut)
+    }
+
+    @Test
+    fun cancellingKeepsYouSignedIn() {
+        show()
+        compose.onNodeWithText(signOut).performClick()
+        compose.onNodeWithText(context.getString(R.string.common_cancel)).performClick()
+        compose.onAllNodesWithText(context.getString(R.string.settings_sign_out_title)).assertCountEquals(0)
+        assertEquals(0, signedOut)
+    }
+
+    private fun show() {
+        compose.setContent {
+            CmcuTheme { SettingsScreen(AppSettings(context), onBack = {}, onSignOut = { signedOut++ }) }
+        }
+    }
+}

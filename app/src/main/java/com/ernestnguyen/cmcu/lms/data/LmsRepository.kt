@@ -2,12 +2,15 @@ package com.ernestnguyen.cmcu.lms.data
 
 import android.webkit.MimeTypeMap
 import androidx.core.text.HtmlCompat
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.lms.data.net.Assignment
 import com.ernestnguyen.cmcu.lms.data.net.Course
 import com.ernestnguyen.cmcu.lms.data.net.LmsApi
 import com.ernestnguyen.cmcu.lms.data.net.LmsException
 import com.ernestnguyen.cmcu.lms.data.net.Module
 import com.ernestnguyen.cmcu.lms.data.net.WikiPage
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.UserFacingException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -18,7 +21,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
-import java.io.IOException
 
 /** A course file saved on the phone, ready for a viewer app. */
 class DownloadedFile(val file: File, val mimeType: String)
@@ -58,7 +60,7 @@ class LmsRepository(
     suspend fun download(fileId: String): DownloadedFile {
         val info = api.file(fileId)
         val url = info.url?.takeIf(String::isNotBlank)
-            ?: throw LmsException(0, info.lockExplanation?.let(::plainText) ?: "This file is locked")
+            ?: throw LmsException(0, info.lockExplanation?.let(::plainText)?.let(UiText::Raw) ?: UiText(R.string.lms_error_file_locked))
         val name = (info.displayName ?: info.filename ?: "file-$fileId").replace(UNSAFE_NAME_CHARS, "_")
         val file = File(filesDir, "$fileId/$name")
         if (!file.exists() || (info.size != null && file.length() != info.size)) {
@@ -68,11 +70,11 @@ class LmsRepository(
                 http.newCall(Request.Builder().url(url).build()).execute().use { response ->
                     val body = response.body
                     if (!response.isSuccessful || body == null) {
-                        throw LmsException(response.code, "The LMS wouldn't send the file (error ${response.code})")
+                        throw LmsException(response.code, UiText(R.string.lms_error_file_status, response.code))
                     }
                     part.outputStream().use { body.byteStream().copyTo(it) }
                 }
-                if (!part.renameTo(file)) throw IOException("Couldn't save the file")
+                if (!part.renameTo(file)) throw UserFacingException(UiText(R.string.common_save_failed))
             }
         }
         val mimeType = info.contentType?.takeIf { it.isNotBlank() && it != "application/octet-stream" }

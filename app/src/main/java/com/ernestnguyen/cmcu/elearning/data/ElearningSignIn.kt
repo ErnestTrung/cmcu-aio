@@ -2,8 +2,12 @@ package com.ernestnguyen.cmcu.elearning.data
 
 import android.net.Uri
 import android.webkit.WebView
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.auth.SiteSignIn
 import com.ernestnguyen.cmcu.elearning.data.net.SITE_URL
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.unreachable
+import com.ernestnguyen.cmcu.ui.common.userText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -32,8 +36,9 @@ internal const val MICROSOFT_TOKEN_URL = "https://login.microsoftonline.com/$MIC
  */
 class ElearningSignIn(private val session: ElearningSession) : SiteSignIn {
     override val siteName = "E-Learning"
+    override val displayName = R.string.site_elearning
 
-    override fun start(web: WebView, scope: CoroutineScope, finish: (failure: String?) -> Unit): SiteSignIn.Attempt {
+    override fun start(web: WebView, scope: CoroutineScope, finish: (failure: UiText?) -> Unit): SiteSignIn.Attempt {
         val state = UUID.randomUUID().toString()
         val verifier = codeVerifier()
         web.loadUrl(authorizeUrl(state, codeChallenge(verifier)))
@@ -49,15 +54,15 @@ class ElearningSignIn(private val session: ElearningSession) : SiteSignIn {
                 val error = url.getQueryParameter("error")
                 when {
                     // Microsoft's descriptions run on with trace ids after the first line.
-                    error != null -> finish(url.getQueryParameter("error_description")?.lineSequence()?.first() ?: error)
-                    url.getQueryParameter("state") != state -> finish("Microsoft's answer didn't match this sign-in.")
-                    code == null -> finish("Microsoft didn't send a sign-in code.")
+                    error != null -> finish(UiText.Raw(url.getQueryParameter("error_description")?.lineSequence()?.first() ?: error))
+                    url.getQueryParameter("state") != state -> finish(UiText(R.string.signin_state_mismatch))
+                    code == null -> finish(UiText(R.string.signin_no_code))
                     else -> exchange = scope.launch {
                         val failure = try {
                             session.signInWithMicrosoft(code, verifier)
                             null
                         } catch (e: IOException) {
-                            e.message ?: "Couldn't reach E-Learning"
+                            e.userText(unreachable(R.string.site_elearning))
                         }
                         finish(failure)
                     }

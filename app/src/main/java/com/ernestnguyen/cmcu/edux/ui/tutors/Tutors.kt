@@ -17,9 +17,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.LessonProgress
 import com.ernestnguyen.cmcu.edux.data.net.TutorModel
@@ -34,7 +37,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** The AI tutors of a subject's EduX side (normally one EduX subject). */
-class TutorsViewModel(app: EduxContainer, private val subjectIds: List<String>) : ListViewModel<TutorModel>("EduX") {
+class TutorsViewModel(app: EduxContainer, private val subjectIds: List<String>) : ListViewModel<TutorModel>(R.string.site_edux) {
     private val repo = app.repository
 
     private val _progress = MutableStateFlow<Map<String, LessonProgress>>(emptyMap())
@@ -63,7 +66,7 @@ fun LazyListScope.tutorRows(tutors: List<TutorModel>, progress: Map<String, Less
     for ((chapter, chapterTutors) in byChapter) {
         item(key = "chapter:$chapter") {
             Text(
-                chapter ?: "Other",
+                chapter ?: stringResource(R.string.tutors_other),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
@@ -81,7 +84,7 @@ fun LazyListScope.tutorRows(tutors: List<TutorModel>, progress: Map<String, Less
                     }
                 }),
                 trailingContent = if (tracked?.isFinished == true) ({
-                    Icon(Icons.Filled.CheckCircle, contentDescription = "Finished", tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.tutors_finished), tint = MaterialTheme.colorScheme.primary)
                 }) else null,
                 modifier = Modifier.clickable { onOpen(tutor) },
             )
@@ -93,6 +96,6 @@ fun LazyListScope.tutorRows(tutors: List<TutorModel>, progress: Map<String, Less
 private fun LessonProgressBar(progress: LessonProgress, modifier: Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LinearProgressIndicator(progress = { progress.fraction }, Modifier.weight(1f))
-        Text("${progress.passed}/${progress.total} slides", style = MaterialTheme.typography.labelMedium)
+        Text(pluralStringResource(R.plurals.tutors_progress, progress.total, progress.passed, progress.total), style = MaterialTheme.typography.labelMedium)
     }
 }

@@ -17,8 +17,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.elearning.ElearningContainer
 import com.ernestnguyen.cmcu.elearning.data.ElearningRepository
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.noAppFor
+import com.ernestnguyen.cmcu.ui.common.resolve
+import com.ernestnguyen.cmcu.ui.common.userText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -43,12 +48,12 @@ fun WebView.fillParent() {
 }
 
 /** Opens [url] in the phone's browser, or says why it couldn't. */
-fun openInBrowser(context: Context, url: Uri, onFailure: (String) -> Unit = {}) {
-    if (url.scheme != "http" && url.scheme != "https") return onFailure("The app can't open this kind of link")
+fun openInBrowser(context: Context, url: Uri, onFailure: (UiText) -> Unit = {}) {
+    if (url.scheme != "http" && url.scheme != "https") return onFailure(UiText(R.string.common_link_unsupported))
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, url))
     } catch (e: ActivityNotFoundException) {
-        onFailure("No app on this phone opens this link")
+        onFailure(UiText(R.string.common_no_app_for_link))
     }
 }
 
@@ -77,18 +82,18 @@ class FileOpener(
                 try {
                     context.startActivity(intent)
                 } catch (e: ActivityNotFoundException) {
-                    tell("No app on this phone opens ${download.file.extension.uppercase().ifEmpty { "this kind of" }} files")
+                    tell(noAppFor(download.file.extension))
                 }
             } catch (e: IOException) {
-                tell(e.message ?: "Couldn't download the file")
+                tell(e.userText(UiText(R.string.common_download_failed)))
             } finally {
                 downloading = downloading - url
             }
         }
     }
 
-    private fun tell(message: String) {
-        scope.launch { snackbar.showSnackbar(message) }
+    private fun tell(message: UiText) {
+        scope.launch { snackbar.showSnackbar(message.resolve(context)) }
     }
 }
 

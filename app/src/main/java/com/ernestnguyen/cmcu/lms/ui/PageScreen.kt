@@ -20,9 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.lms.LmsContainer
 import com.ernestnguyen.cmcu.lms.data.LmsLink
 import com.ernestnguyen.cmcu.lms.data.net.WikiPage
@@ -54,12 +56,12 @@ fun LmsPageScreen(app: LmsContainer, route: LmsPageRoute, onBack: () -> Unit, on
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
                 },
                 actions = {
                     page?.htmlUrl?.let { url ->
                         IconButton(onClick = { onNavigate(LmsLink.Web(url), title) }) {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open on the LMS")
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.lms_open_on_lms))
                         }
                     }
                 },
@@ -72,8 +74,8 @@ fun LmsPageScreen(app: LmsContainer, route: LmsPageRoute, onBack: () -> Unit, on
                 if (opener.downloading.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
                 val body = loaded.body?.takeIf(String::isNotBlank)
                 when {
-                    loaded.lockedForUser -> MessageState(loaded.lockExplanation?.let(::plainText)?.ifEmpty { null } ?: "This page is locked")
-                    body == null -> MessageState("This page is empty.")
+                    loaded.lockedForUser -> MessageState(loaded.lockExplanation?.let(::plainText)?.ifEmpty { null } ?: stringResource(R.string.lms_page_locked))
+                    body == null -> MessageState(stringResource(R.string.lms_page_empty))
                     else -> HtmlContent(body, Modifier.fillMaxSize(), onLink = { opener.open(LmsLink.parse(it)) })
                 }
             }

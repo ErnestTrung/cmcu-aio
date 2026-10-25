@@ -2,6 +2,7 @@ package com.ernestnguyen.cmcu.iu.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.iu.portal.PortalApi
 import com.ernestnguyen.cmcu.iu.portal.PortalException
 import com.ernestnguyen.cmcu.iu.portal.PublicIp
@@ -10,6 +11,7 @@ import com.ernestnguyen.cmcu.iu.portal.SessionExpiredException
 import com.ernestnguyen.cmcu.iu.portal.currentClass
 import com.ernestnguyen.cmcu.iu.portal.nextClass
 import com.ernestnguyen.cmcu.iu.portal.startOfWeek
+import com.ernestnguyen.cmcu.ui.common.UiText
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -20,18 +22,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-internal const val OFFLINE_MESSAGE = "Couldn't reach the portal. Check your connection and try again."
-internal const val REJECTED_MESSAGE = "The portal turned down this sign-in. Try again, or sign out and back in."
+internal val OFFLINE_MESSAGE = UiText(R.string.portal_offline)
+internal val REJECTED_MESSAGE = UiText(R.string.portal_rejected_sign_in)
 
 data class ScheduleUiState(
     val weekStart: LocalDate,
     val selectedDay: LocalDate,
     val entries: List<ScheduleEntry> = emptyList(),
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val sessionExpired: Boolean = false,
     /** One-off message for a snackbar. */
-    val notice: String? = null,
+    val notice: UiText? = null,
 ) {
     val weekDays: List<LocalDate> get() = (0L..6L).map { weekStart.plusDays(it) }
     val dayEntries: List<ScheduleEntry> get() = entries.filter { it.date == selectedDay }
@@ -44,7 +46,7 @@ data class CheckInUiState(
     /** IP that will be reported; null while it is being looked up, blank if unknown. */
     val ip: String? = null,
     val sending: Boolean = false,
-    val result: String? = null,
+    val result: UiText? = null,
     val succeeded: Boolean = false,
 )
 
@@ -96,7 +98,7 @@ class ScheduleViewModel(
         val entry = currentClass(entries, now)
         if (entry == null) {
             val next = nextClass(entries, now)
-            val notice = if (next != null) "No class right now. Next: ${next.subject} at ${next.startTime}." else "No class right now."
+            val notice = if (next != null) UiText(R.string.schedule_no_class_next, next.subject, next.startTime) else UiText(R.string.schedule_no_class)
             _state.update { it.copy(notice = notice) }
             return
         }
@@ -165,7 +167,7 @@ class ScheduleViewModel(
             } catch (e: SessionExpiredException) {
                 unauthorized()?.let { current.copy(ip = ip, sending = false, result = it, succeeded = false) }
             } catch (e: PortalException) {
-                current.copy(ip = ip, sending = false, result = e.message, succeeded = false)
+                current.copy(ip = ip, sending = false, result = e.text, succeeded = false)
             } catch (e: IOException) {
                 current.copy(ip = ip, sending = false, result = OFFLINE_MESSAGE, succeeded = false)
             }
@@ -179,7 +181,7 @@ class ScheduleViewModel(
      * signing in again would only fetch another one the portal turns down, so that is reported
      * instead: returns the message to show, or null after flagging the session as expired.
      */
-    private fun unauthorized(): String? {
+    private fun unauthorized(): UiText? {
         if (freshSignIn && !sessionAccepted) return REJECTED_MESSAGE
         _state.update { it.copy(loading = false, sessionExpired = true) }
         return null
@@ -216,7 +218,7 @@ class ScheduleViewModel(
                 val message = unauthorized()
                 if (message != null) _state.update { it.copy(loading = false, error = message) }
             } catch (e: PortalException) {
-                _state.update { if (it.weekStart == weekStart) it.copy(loading = false, error = e.message) else it }
+                _state.update { if (it.weekStart == weekStart) it.copy(loading = false, error = e.text) else it }
             } catch (e: IOException) {
                 _state.update { if (it.weekStart == weekStart) it.copy(loading = false, error = OFFLINE_MESSAGE) else it }
             }

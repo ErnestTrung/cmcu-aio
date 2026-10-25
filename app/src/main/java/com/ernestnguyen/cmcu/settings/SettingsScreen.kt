@@ -1,0 +1,134 @@
+package com.ernestnguyen.cmcu.settings
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.lms.ui.SectionHeader
+
+private val ThemeMode.label: Int
+    @StringRes get() = when (this) {
+        ThemeMode.System -> R.string.settings_theme_system
+        ThemeMode.Light -> R.string.settings_theme_light
+        ThemeMode.Dark -> R.string.settings_theme_dark
+    }
+
+private val AppLanguage.label: Int
+    @StringRes get() = when (this) {
+        AppLanguage.System -> R.string.settings_language_system
+        AppLanguage.English -> R.string.settings_language_english
+        AppLanguage.Vietnamese -> R.string.settings_language_vietnamese
+    }
+
+/** The app's theme and language, and signing out of every site. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onSignOut: () -> Unit) {
+    val theme by settings.theme.collectAsStateWithLifecycle()
+    // Changing it recreates the activity, so reading it once per screen is enough.
+    val language = remember { settings.language }
+    var confirmingSignOut by rememberSaveable { mutableStateOf(false) }
+
+    if (confirmingSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmingSignOut = false },
+            title = { Text(stringResource(R.string.settings_sign_out_title)) },
+            text = { Text(stringResource(R.string.settings_sign_out_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingSignOut = false
+                    onSignOut()
+                }) { Text(stringResource(R.string.settings_sign_out)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmingSignOut = false }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+            SectionHeader(stringResource(R.string.settings_theme))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                for ((index, mode) in ThemeMode.entries.withIndex()) {
+                    SegmentedButton(
+                        selected = mode == theme,
+                        onClick = { if (mode != theme) settings.setTheme(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
+                    ) { Text(stringResource(mode.label)) }
+                }
+            }
+
+            SectionHeader(stringResource(R.string.settings_language))
+            Column(Modifier.selectableGroup()) {
+                for (option in AppLanguage.entries) {
+                    ListItem(
+                        headlineContent = { Text(stringResource(option.label)) },
+                        leadingContent = { RadioButton(selected = option == language, onClick = null) },
+                        modifier = Modifier.selectable(
+                            selected = option == language,
+                            role = Role.RadioButton,
+                            onClick = { if (option != language) settings.setLanguage(option) },
+                        ),
+                    )
+                }
+            }
+
+            SectionHeader(stringResource(R.string.settings_account))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_sign_out)) },
+                supportingContent = { Text(stringResource(R.string.settings_sign_out_summary)) },
+                leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) },
+                colors = ListItemDefaults.colors(
+                    headlineColor = MaterialTheme.colorScheme.error,
+                    leadingIconColor = MaterialTheme.colorScheme.error,
+                ),
+                modifier = Modifier.clickable { confirmingSignOut = true },
+            )
+        }
+    }
+}

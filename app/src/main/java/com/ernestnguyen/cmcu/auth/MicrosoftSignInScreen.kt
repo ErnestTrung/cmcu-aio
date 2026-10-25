@@ -35,11 +35,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.ui.common.Centered
 import androidx.compose.runtime.snapshotFlow
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.appLocale
+import com.ernestnguyen.cmcu.ui.common.joinedList
+import com.ernestnguyen.cmcu.ui.common.resolve
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -123,7 +129,7 @@ private class SignInDriver {
     }
 
     /** Runs one site's sign-in to the end; null on success, else why it failed. */
-    suspend fun signIn(site: SiteSignIn, web: WebView): String? = coroutineScope {
+    suspend fun signIn(site: SiteSignIn, web: WebView): UiText? = coroutineScope {
         val scope = this
         // Time spent on a page waiting for the user doesn't count, so the timer restarts after each one.
         val stuckTimer = launch {
@@ -172,14 +178,14 @@ fun MicrosoftSignInScreen(
     // Taken once: sites that sign in during the run shouldn't restart it.
     var pending by remember { mutableStateOf(sites) }
     var signingIn by remember { mutableStateOf<SiteSignIn?>(null) }
-    var failures by remember { mutableStateOf<Map<SiteSignIn, String>>(emptyMap()) }
+    var failures by remember { mutableStateOf<Map<SiteSignIn, UiText>>(emptyMap()) }
     // 0 holds the first run back until the user asks for it.
     var run by remember { mutableIntStateOf(if (sites.any(SignInHistory::signedInRecently)) 0 else 1) }
 
     LaunchedEffect(driver.web, run) {
         val web = driver.web ?: return@LaunchedEffect
         if (run == 0) return@LaunchedEffect
-        val failed = mutableMapOf<SiteSignIn, String>()
+        val failed = mutableMapOf<SiteSignIn, UiText>()
         for (site in pending) {
             signingIn = site
             val failure = driver.signIn(site, web)
@@ -196,7 +202,7 @@ fun MicrosoftSignInScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { if (driver.showWeb) TopAppBar(title = { Text("Sign in with your school account") }) },
+        topBar = { if (driver.showWeb) TopAppBar(title = { Text(stringResource(R.string.signin_title)) }) },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             AndroidView(
@@ -225,18 +231,22 @@ fun MicrosoftSignInScreen(
                         current != null -> Centered {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 CircularProgressIndicator()
-                                Text("Signing in to ${current.siteName}…", style = MaterialTheme.typography.bodyLarge)
+                                Text(stringResource(R.string.signin_progress, stringResource(current.displayName)), style = MaterialTheme.typography.bodyLarge)
                             }
                         }
                         failures.isNotEmpty() -> Prompt(
-                            failures.entries.joinToString("\n\n") { (site, reason) -> "Couldn't sign in to ${site.siteName}: $reason" },
-                            action = "Try again",
+                            failures.entries.map { (site, reason) ->
+                                stringResource(R.string.signin_failed, stringResource(site.displayName), reason.resolve())
+                            }.joinToString("\n\n"),
+                            action = stringResource(R.string.common_try_again),
                             onClick = { run++ },
                             onSkip = onSkip,
                         )
                         run == 0 -> Prompt(
-                            "${pending.joinToString(" and ") { it.siteName }} signed you out again straight after signing in.",
-                            action = "Sign in again",
+                            // Site names read mid-sentence ("the LMS"), and this one starts with them.
+                            stringResource(R.string.signin_dropped, joinedList(pending.map { stringResource(it.displayName) }))
+                                .replaceFirstChar { it.titlecase(appLocale()) },
+                            action = stringResource(R.string.signin_again),
                             onClick = { run++ },
                             onSkip = onSkip,
                         )
@@ -253,7 +263,7 @@ private fun Prompt(message: String, action: String, onClick: () -> Unit, onSkip:
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
             Button(onClick = onClick) { Text(action) }
-            if (onSkip != null) TextButton(onClick = onSkip) { Text("Not now") }
+            if (onSkip != null) TextButton(onClick = onSkip) { Text(stringResource(R.string.signin_not_now)) }
         }
     }
 }

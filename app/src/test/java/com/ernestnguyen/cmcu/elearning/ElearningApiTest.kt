@@ -1,11 +1,13 @@
 package com.ernestnguyen.cmcu.elearning
 
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.elearning.data.net.ElearningApi
 import com.ernestnguyen.cmcu.elearning.data.net.ElearningException
 import com.ernestnguyen.cmcu.elearning.data.net.ElearningJson
 import com.ernestnguyen.cmcu.elearning.data.net.SignedInElsewhereInterceptor
 import com.ernestnguyen.cmcu.elearning.data.net.SiteHeadersInterceptor
 import com.ernestnguyen.cmcu.elearning.data.net.TokenAuthenticator
+import com.ernestnguyen.cmcu.ui.common.UiText
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -94,7 +96,7 @@ class ElearningApiTest {
     fun signingInSomewhereElseEndsTheSession() {
         val api = api { Reply(409, """{"error":"conflict"}""") }
         val error = assertThrows(ElearningException::class.java) { runBlocking { api.enrolledCourses() } }
-        assertEquals("You signed in to E-Learning somewhere else", error.message)
+        assertEquals(UiText(R.string.elearning_error_signed_in_elsewhere), error.text)
         assertTrue(signedOut)
     }
 
@@ -102,7 +104,7 @@ class ElearningApiTest {
     fun theServersOwnReasonIsKept() {
         val api = api { Reply(403, """{"error":{"details":"Bài học chưa mở"},"data":null,"status":403}""") }
         val error = assertThrows(ElearningException::class.java) { runBlocking { api.itemContent("c", "i") } }
-        assertEquals("Bài học chưa mở", error.message)
+        assertEquals(UiText.Raw("Bài học chưa mở"), error.text)
         assertFalse(signedOut)
     }
 

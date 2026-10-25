@@ -2,8 +2,10 @@ package com.ernestnguyen.cmcu
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import androidx.appcompat.app.AppCompatDelegate
 import com.ernestnguyen.cmcu.auth.SignInHistory
 import com.ernestnguyen.cmcu.courses.HiddenSubjects
 import com.ernestnguyen.cmcu.edux.EduxContainer
@@ -16,6 +18,7 @@ import com.ernestnguyen.cmcu.iu.portal.SessionStore
 import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
 import com.ernestnguyen.cmcu.lms.LmsContainer
 import com.ernestnguyen.cmcu.lms.data.LmsSignIn
+import com.ernestnguyen.cmcu.settings.AppSettings
 
 class AppContainer(private val context: Context) {
     val edux = EduxContainer(context)
@@ -24,6 +27,7 @@ class AppContainer(private val context: Context) {
     val iuSessions = SessionStore(context)
     val scheduleCache = ScheduleCache(context)
     val hiddenSubjects = HiddenSubjects(context)
+    val settings = AppSettings(context)
 
     val iuSignIn = PortalSignIn(iuSessions)
     val eduxSignIn = EduxSignIn(edux.session)
@@ -57,6 +61,14 @@ class CmcuApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // Before any activity starts, so the first one opens in the chosen theme.
+        AppCompatDelegate.setDefaultNightMode(container.settings.theme.value.nightMode)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The widget's text is set from code, so a language change only reaches it on a redraw.
+        CheckInWidget.refresh(this)
     }
 }
 

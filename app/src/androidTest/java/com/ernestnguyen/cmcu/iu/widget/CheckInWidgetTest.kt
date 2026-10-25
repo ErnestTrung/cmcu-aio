@@ -23,23 +23,23 @@ class CheckInWidgetTest {
     @Test
     fun showsCurrentClassWithKeywordAction() {
         val view = render(signedIn = true, entries = listOf(lesson), now = today.atTime(14, 0))
-        assertEquals("Now", view.text(R.id.widget_label))
+        assertEquals(context.getString(R.string.widget_now), view.text(R.id.widget_label))
         assertEquals("Lập trình di động", view.text(R.id.widget_title))
         assertEquals("13:30 – 16:00 · P.301", view.text(R.id.widget_detail))
-        assertEquals("Enter keyword", view.text(R.id.widget_action))
+        assertEquals(context.getString(R.string.widget_action), view.text(R.id.widget_action))
     }
 
     @Test
     fun showsNextClassBeforeItsWindowOpens() {
         val view = render(signedIn = true, entries = listOf(lesson), now = today.atTime(9, 0))
-        assertEquals("Next", view.text(R.id.widget_label))
-        assertEquals("Open schedule", view.text(R.id.widget_action))
+        assertEquals(context.getString(R.string.widget_next), view.text(R.id.widget_label))
+        assertEquals(context.getString(R.string.widget_open_schedule), view.text(R.id.widget_action))
     }
 
     @Test
     fun asksToSignInWithoutSession() {
         val view = render(signedIn = false, entries = null, now = today.atTime(14, 0))
-        assertEquals("Sign in to check in", view.text(R.id.widget_title))
+        assertEquals(context.getString(R.string.widget_sign_in_prompt), view.text(R.id.widget_title))
         assertEquals(View.GONE, view.findViewById<View>(R.id.widget_detail).visibility)
     }
 

@@ -1,5 +1,6 @@
 package com.ernestnguyen.cmcu.courses
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -27,12 +28,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ernestnguyen.cmcu.AppContainer
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.data.Session as EduxSession
 import com.ernestnguyen.cmcu.edux.data.net.TutorModel
 import com.ernestnguyen.cmcu.edux.ui.tutors.TutorsViewModel
@@ -53,21 +57,22 @@ import com.ernestnguyen.cmcu.lms.ui.rememberLmsOpener
 import com.ernestnguyen.cmcu.ui.common.ListBody
 import com.ernestnguyen.cmcu.ui.common.Loadable
 import com.ernestnguyen.cmcu.ui.common.MessageState
+import com.ernestnguyen.cmcu.ui.common.resolve
 import kotlinx.coroutines.launch
 import java.time.Instant
 
-private enum class SubjectTab(val label: String) {
+private enum class SubjectTab(@param:StringRes val label: Int) {
     /** EduX's AI tutors and their slides. */
-    Lessons("Lessons"),
+    Lessons(R.string.subject_tab_lessons),
 
     /** The E-Learning course's outline: its lectures, material and quizzes. Only shown for subjects on E-Learning. */
-    Elearning("E-Learning"),
+    Elearning(R.string.subject_tab_elearning),
 
     /** The LMS course's modules. */
-    Material("Material"),
+    Material(R.string.subject_tab_material),
 
     /** The LMS course's assignments. */
-    Assignments("Assignments"),
+    Assignments(R.string.subject_tab_assignments),
 }
 
 /** Loaded, and nothing in it: the tab has nothing to show. A failed load stays open so the error and retry show. */
@@ -130,6 +135,7 @@ fun SubjectScreen(
     }
 
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val opener = rememberLmsOpener(app.lms, snackbar, onNavigate)
     Scaffold(
@@ -137,7 +143,7 @@ fun SubjectScreen(
             TopAppBar(
                 title = { Text(route.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
                 },
             )
         },
@@ -156,9 +162,9 @@ fun SubjectScreen(
                         unselectedContentColor = if (enabled) colors.onSurfaceVariant else colors.onSurface.copy(alpha = 0.38f),
                         text = {
                             if (option == SubjectTab.Assignments && missingHere > 0) {
-                                BadgedBox(badge = { Badge { Text("$missingHere") } }) { Text(option.label, maxLines = 1) }
+                                BadgedBox(badge = { Badge { Text("$missingHere") } }) { Text(stringResource(option.label), maxLines = 1) }
                             } else {
-                                Text(option.label, maxLines = 1)
+                                Text(stringResource(option.label), maxLines = 1)
                             }
                         },
                     )
@@ -172,27 +178,27 @@ fun SubjectScreen(
             }
             val now = Instant.now()
             when {
-                open.values.none { it } -> MessageState("${route.name} has nothing on EduX, the LMS or E-Learning yet.")
+                open.values.none { it } -> MessageState(stringResource(R.string.subject_nothing, route.name))
                 tab == SubjectTab.Lessons && tutorsVm != null && tutors != null ->
-                    ListBody(tutors, tutorsVm::load, Modifier.weight(1f), empty = "No AI tutors on EduX yet.") {
+                    ListBody(tutors, tutorsVm::load, Modifier.weight(1f), empty = stringResource(R.string.subject_no_tutors)) {
                         tutorRows(tutors.items, progress, onOpenTutor)
                     }
                 tab == SubjectTab.Elearning && outlineVm != null && outline != null ->
-                    ListBody(outline, outlineVm::load, Modifier.weight(1f), empty = "Nothing on E-Learning yet.") {
+                    ListBody(outline, outlineVm::load, Modifier.weight(1f), empty = stringResource(R.string.subject_no_elearning)) {
                         outlineRows(
                             outline.items,
                             email = app.elearning.session.user?.email,
                             now = now,
                             onOpen = onOpenElearningItem,
-                            onLocked = { reason -> scope.launch { snackbar.showSnackbar(reason) } },
+                            onLocked = { reason -> scope.launch { snackbar.showSnackbar(reason.resolve(context)) } },
                         )
                     }
                 tab == SubjectTab.Material && modulesVm != null && modules != null ->
-                    ListBody(modules, modulesVm::load, Modifier.weight(1f), empty = "No material on the LMS yet.") {
+                    ListBody(modules, modulesVm::load, Modifier.weight(1f), empty = stringResource(R.string.subject_no_material)) {
                         moduleRows(modules.items, now, opener)
                     }
                 tab == SubjectTab.Assignments && assignmentsVm != null && assignments != null ->
-                    ListBody(assignments, assignmentsVm::load, Modifier.weight(1f), empty = "No assignments on the LMS yet.") {
+                    ListBody(assignments, assignmentsVm::load, Modifier.weight(1f), empty = stringResource(R.string.subject_no_assignments)) {
                         assignmentRows(assignments.items, now) { onNavigate(LmsLink.Assignment(it.courseId, it.id), it.name.orEmpty()) }
                     }
             }

@@ -2,6 +2,7 @@ package com.ernestnguyen.cmcu.edux.ui.exam
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,11 +60,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.exam.ExamAnswer
 import com.ernestnguyen.cmcu.edux.data.exam.ExamAvailability
@@ -76,6 +80,7 @@ import com.ernestnguyen.cmcu.ui.common.Centered
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.edux.ui.common.Markdown
 import com.ernestnguyen.cmcu.ui.common.MessageState
+import com.ernestnguyen.cmcu.ui.common.resolve
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,12 +88,13 @@ fun ExamScreen(app: EduxContainer, route: ExamRoute, onBack: () -> Unit) {
     val vm = viewModel { ExamViewModel(app, route.modelId) }
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
     var confirmLeave by remember { mutableStateOf(false) }
     val inProgress = state.phase is ExamPhase.Taking || state.phase is ExamPhase.Grading
 
     LaunchedEffect(state.notice) {
         state.notice?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.resolve(context))
             vm.noticeShown()
         }
     }
@@ -96,10 +102,10 @@ fun ExamScreen(app: EduxContainer, route: ExamRoute, onBack: () -> Unit) {
     if (confirmLeave) {
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
-            title = { Text("Leave the test?") },
-            text = { Text("Your answers are only kept on this screen, so leaving loses them. Nothing is submitted, so it doesn't use an attempt.") },
-            confirmButton = { TextButton(onClick = { confirmLeave = false; onBack() }) { Text("Leave") } },
-            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Keep going") } },
+            title = { Text(stringResource(R.string.exam_leave_title)) },
+            text = { Text(stringResource(R.string.exam_leave_message)) },
+            confirmButton = { TextButton(onClick = { confirmLeave = false; onBack() }) { Text(stringResource(R.string.exam_leave)) } },
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.exam_keep_going)) } },
         )
     }
 
@@ -111,7 +117,7 @@ fun ExamScreen(app: EduxContainer, route: ExamRoute, onBack: () -> Unit) {
                     if (paper != null) {
                         Column {
                             Text(clock(state.secondsLeft), color = if ((state.secondsLeft ?: 61) < 60) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                            Text("${state.answeredCount} of ${paper.questions.size} answered", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.exam_answered, state.answeredCount, paper.questions.size), style = MaterialTheme.typography.labelMedium)
                         }
                     } else {
                         Text(route.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -119,7 +125,7 @@ fun ExamScreen(app: EduxContainer, route: ExamRoute, onBack: () -> Unit) {
                 },
                 navigationIcon = {
                     IconButton(onClick = { if (inProgress) confirmLeave = true else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
             )
@@ -129,8 +135,8 @@ fun ExamScreen(app: EduxContainer, route: ExamRoute, onBack: () -> Unit) {
         val modifier = Modifier.padding(padding)
         when (val phase = state.phase) {
             ExamPhase.Checking -> LoadingState(modifier)
-            ExamPhase.Starting -> Busy("Generating your test…", modifier)
-            ExamPhase.Grading -> Busy("Grading… essays can take a minute", modifier)
+            ExamPhase.Starting -> Busy(stringResource(R.string.exam_generating), modifier)
+            ExamPhase.Grading -> Busy(stringResource(R.string.exam_grading), modifier)
             is ExamPhase.Intro -> Intro(route.name, phase.availability, modifier, onStart = { vm.start(it) })
             is ExamPhase.Taking -> Taking(state, vm, modifier)
             is ExamPhase.Done -> ResultView(phase.result, modifier, onDone = onBack)
@@ -157,15 +163,13 @@ private fun Intro(name: String, availability: ExamAvailability, modifier: Modifi
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Lesson test", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.lessons_test), style = MaterialTheme.typography.headlineSmall)
         Text(name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         availability.message?.let { Text(it) }
-        availability.deadline?.let { Text("Deadline: $it", style = MaterialTheme.typography.bodyMedium) }
-        Text("Attempts used: ${availability.attemptsUsed} of ${ExamAvailability.MAX_ATTEMPTS}")
+        availability.deadline?.let { Text(stringResource(R.string.exam_deadline, it), style = MaterialTheme.typography.bodyMedium) }
+        Text(stringResource(R.string.exam_attempts_used, availability.attemptsUsed, ExamAvailability.MAX_ATTEMPTS))
         Text(
-            "A new paper is generated when you start and the timer begins straight away. " +
-                "Answer every question to submit; if time runs out, what you've answered is handed in. " +
-                "Only submitting uses an attempt.",
+            stringResource(R.string.exam_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -173,9 +177,9 @@ private fun Intro(name: String, availability: ExamAvailability, modifier: Modifi
         Button(onClick = { confirm = true }, enabled = canStart, modifier = Modifier.fillMaxWidth()) {
             Text(
                 when {
-                    !availability.available -> "Not available"
-                    availability.attemptsLeft == 0 -> "No attempts left"
-                    else -> "Start test"
+                    !availability.available -> stringResource(R.string.exam_not_available)
+                    availability.attemptsLeft == 0 -> stringResource(R.string.exam_no_attempts)
+                    else -> stringResource(R.string.exam_start_test)
                 },
             )
         }
@@ -183,15 +187,14 @@ private fun Intro(name: String, availability: ExamAvailability, modifier: Modifi
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Start the test now?") },
+            title = { Text(stringResource(R.string.exam_start_title)) },
             text = {
                 Text(
-                    "The timer starts immediately. Submitting, including the automatic submit when time runs out, " +
-                        "uses one of your ${availability.attemptsLeft} remaining attempts.",
+                    pluralStringResource(R.plurals.exam_start_message, availability.attemptsLeft, availability.attemptsLeft),
                 )
             },
-            confirmButton = { TextButton(onClick = { confirm = false; onStart(context) }) { Text("Start") } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Not yet") } },
+            confirmButton = { TextButton(onClick = { confirm = false; onStart(context) }) { Text(stringResource(R.string.exam_start)) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.exam_not_yet)) } },
         )
     }
 }
@@ -203,8 +206,8 @@ private fun Taking(state: ExamUiState, vm: ExamViewModel, modifier: Modifier) {
     Column(modifier.fillMaxSize()) {
         if (state.passage != null) {
             PrimaryTabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Questions") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Reading passage") })
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.exam_questions)) })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.exam_passage)) })
             }
         }
         if (tab == 1 && state.passage != null) {
@@ -227,7 +230,7 @@ private fun Taking(state: ExamUiState, vm: ExamViewModel, modifier: Modifier) {
                 enabled = state.canSubmit,
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Text(if (state.canSubmit) "Submit" else "$left left to answer")
+                Text(if (state.canSubmit) stringResource(R.string.exam_submit) else pluralStringResource(R.plurals.exam_left, left, left))
             }
         }
     }
@@ -238,11 +241,11 @@ private fun QuestionCard(number: Int, q: ExamQuestion, answer: ExamAnswer?, enab
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                "Question $number · ${typeLabel(q)}",
+                stringResource(R.string.exam_question_heading, number, stringResource(typeLabel(q))),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
-            PromptView(q.prompt, "Listen to the question")
+            PromptView(q.prompt, stringResource(R.string.slides_listen_question))
             when (q) {
                 is ExamQuestion.MultipleChoice -> Column {
                     val chosen = (answer as? ExamAnswer.Choice)?.letter
@@ -257,7 +260,7 @@ private fun QuestionCard(number: Int, q: ExamQuestion, answer: ExamAnswer?, enab
                             Text("$letter.", Modifier.padding(horizontal = 8.dp), fontWeight = FontWeight.SemiBold)
                             val audio = q.optionAudio[letter]
                             if (q.hideOptionText && audio != null) {
-                                AudioButton(audio, "Listen")
+                                AudioButton(audio, stringResource(R.string.slides_listen))
                             } else {
                                 Markdown(text, Modifier.weight(1f))
                             }
@@ -269,7 +272,7 @@ private fun QuestionCard(number: Int, q: ExamQuestion, answer: ExamAnswer?, enab
                     onValueChange = { vm.write(q.id, it) },
                     enabled = enabled,
                     singleLine = true,
-                    placeholder = { Text("Your answer") },
+                    placeholder = { Text(stringResource(R.string.exam_your_answer)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 is ExamQuestion.Essay -> OutlinedTextField(
@@ -277,7 +280,7 @@ private fun QuestionCard(number: Int, q: ExamQuestion, answer: ExamAnswer?, enab
                     onValueChange = { vm.write(q.id, it) },
                     enabled = enabled,
                     minLines = 5,
-                    placeholder = { Text("Write your answer") },
+                    placeholder = { Text(stringResource(R.string.exam_write_answer)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 is ExamQuestion.TrueFalse -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -286,7 +289,7 @@ private fun QuestionCard(number: Int, q: ExamQuestion, answer: ExamAnswer?, enab
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row {
                                 Text("${i + 1}.", Modifier.padding(end = 8.dp), fontWeight = FontWeight.SemiBold)
-                                PromptView(statement, "Listen", Modifier.weight(1f))
+                                PromptView(statement, stringResource(R.string.slides_listen), Modifier.weight(1f))
                             }
                             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                                 listOf(true to "Đúng", false to "Sai").forEachIndexed { j, (value, label) ->
@@ -319,7 +322,7 @@ private fun PromptView(prompt: Prompt, listenLabel: String, modifier: Modifier =
 private fun Passage(passage: PassageState, modifier: Modifier) {
     when (passage) {
         PassageState.Loading -> LoadingState(modifier)
-        is PassageState.Unavailable -> MessageState(passage.reason, modifier)
+        is PassageState.Unavailable -> MessageState(passage.reason.resolve(), modifier)
         is PassageState.Text -> Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text(passage.text, style = MaterialTheme.typography.bodyLarge)
         }
@@ -337,48 +340,48 @@ private fun ResultView(result: ExamResult, modifier: Modifier, onDone: () -> Uni
         item {
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Your score", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.exam_your_score), style = MaterialTheme.typography.labelLarge)
                     Text("${score(result.totalScore)} / ${score(result.maxScore)}", style = MaterialTheme.typography.displaySmall)
-                    result.durationSeconds?.let { Text("Took ${clock(it.toInt())}", style = MaterialTheme.typography.bodyMedium) }
+                    result.durationSeconds?.let { Text(stringResource(R.string.exam_took, clock(it.toInt())), style = MaterialTheme.typography.bodyMedium) }
                 }
             }
         }
         result.overall?.let { item { Markdown(it, Modifier.fillMaxWidth()) } }
-        bullets("What you've mastered", result.strengths)
-        bullets("What to review", result.gaps)
-        bullets("Recommendations", result.recommendations)
-        if (result.details.isNotEmpty()) item { Text("Question by question", style = MaterialTheme.typography.titleMedium) }
+        bullets(R.string.exam_strengths, result.strengths)
+        bullets(R.string.exam_gaps, result.gaps)
+        bullets(R.string.exam_recommendations, result.recommendations)
+        if (result.details.isNotEmpty()) item { Text(stringResource(R.string.exam_by_question), style = MaterialTheme.typography.titleMedium) }
         itemsIndexed(result.details) { i, d ->
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             if (d.correct) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
-                            contentDescription = if (d.correct) "Right" else "Wrong",
+                            contentDescription = stringResource(if (d.correct) R.string.exam_right else R.string.exam_wrong),
                             tint = if (d.correct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         )
-                        Text("Question ${i + 1}", Modifier.padding(start = 8.dp).weight(1f), style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.exam_question, i + 1), Modifier.padding(start = 8.dp).weight(1f), style = MaterialTheme.typography.labelLarge)
                         Text("${score(d.score)} / ${score(d.maxScore)}", style = MaterialTheme.typography.labelLarge)
                     }
                     Markdown(d.question, Modifier.fillMaxWidth())
-                    Labeled("Your answer", d.yourAnswer)
-                    if (!d.correct) Labeled("Correct answer", d.correctAnswer)
+                    Labeled(stringResource(R.string.exam_your_answer), d.yourAnswer)
+                    if (!d.correct) Labeled(stringResource(R.string.slides_correct_answer), d.correctAnswer)
                     d.feedback?.let { Markdown(it, Modifier.fillMaxWidth()) }
                     d.explanation?.takeIf { it != d.feedback }?.let { Markdown(it, Modifier.fillMaxWidth()) }
                 }
             }
         }
         item {
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text("Back to the lesson") }
+            Button(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text(stringResource(R.string.exam_back_to_lesson)) }
         }
     }
 }
 
-private fun LazyListScope.bullets(title: String, lines: List<String>) {
+private fun LazyListScope.bullets(@StringRes title: Int, lines: List<String>) {
     if (lines.isEmpty()) return
     item {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
             for (line in lines) Text("• $line")
         }
     }
@@ -392,11 +395,12 @@ private fun Labeled(label: String, value: String) {
     }
 }
 
+@StringRes
 private fun typeLabel(q: ExamQuestion) = when (q) {
-    is ExamQuestion.MultipleChoice -> "Multiple choice"
-    is ExamQuestion.FillBlank -> "Fill in the blank"
-    is ExamQuestion.Essay -> "Essay"
-    is ExamQuestion.TrueFalse -> "True or false"
+    is ExamQuestion.MultipleChoice -> R.string.exam_type_choice
+    is ExamQuestion.FillBlank -> R.string.exam_type_blank
+    is ExamQuestion.Essay -> R.string.exam_type_essay
+    is ExamQuestion.TrueFalse -> R.string.exam_type_true_false
 }
 
 private fun clock(seconds: Int?): String {

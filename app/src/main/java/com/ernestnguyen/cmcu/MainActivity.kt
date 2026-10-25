@@ -2,9 +2,9 @@ package com.ernestnguyen.cmcu
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,7 +12,8 @@ import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
 import com.ernestnguyen.cmcu.ui.CmcuNavHost
 import com.ernestnguyen.cmcu.ui.theme.CmcuTheme
 
-class MainActivity : ComponentActivity() {
+/** An AppCompat activity so the language and theme chosen in Settings apply to it. */
+class MainActivity : AppCompatActivity() {
     /** Set when the home-screen widget opens the app to check in; cleared once the schedule screen acts on it. */
     private var checkInRequested by mutableStateOf(false)
 

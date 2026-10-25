@@ -1,10 +1,12 @@
 package com.ernestnguyen.cmcu.lms
 
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.lms.data.net.LmsApi
 import com.ernestnguyen.cmcu.lms.data.net.LmsException
 import com.ernestnguyen.cmcu.lms.data.net.LmsJson
 import com.ernestnguyen.cmcu.lms.data.net.UnauthenticatedInterceptor
 import com.ernestnguyen.cmcu.lms.data.net.nextPage
+import com.ernestnguyen.cmcu.ui.common.UiText
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -115,7 +117,7 @@ class LmsApiTest {
         val api = api { Reply(401, """{"status":"unauthenticated","errors":[{"message":"user authorization required"}]}""") }
         val e = assertThrows(LmsException::class.java) { runBlocking { api.dashboardCourses() } }
         assertEquals(401, e.status)
-        assertEquals("Your LMS session ended", e.message)
+        assertEquals(UiText(R.string.lms_error_session_ended), e.text)
         assertTrue(signedOut)
     }
 
@@ -123,7 +125,7 @@ class LmsApiTest {
     fun beingRefusedSomethingDoesNotSignOut() {
         val api = api { Reply(401, """{"status":"unauthorized","errors":[{"message":"user not authorized to perform that action"}]}""") }
         val e = assertThrows(LmsException::class.java) { runBlocking { api.modules("3379") } }
-        assertEquals("The LMS doesn't let students see this", e.message)
+        assertEquals(UiText(R.string.lms_error_forbidden), e.text)
         assertFalse(signedOut)
     }
 
@@ -131,14 +133,14 @@ class LmsApiTest {
     fun otherErrorsCarryCanvassReason() {
         val api = api { Reply(400, """{"errors":[{"message":"Invalid include"}]}""") }
         val e = assertThrows(LmsException::class.java) { runBlocking { api.assignments("3400") } }
-        assertEquals("Invalid include", e.message)
+        assertEquals(UiText.Raw("Invalid include"), e.text)
     }
 
     @Test
     fun unreadableBodiesBecomeLmsExceptions() {
         val api = api { Reply(body = "<html>Maintenance</html>") }
         val e = assertThrows(LmsException::class.java) { runBlocking { api.self() } }
-        assertEquals("The LMS sent something the app couldn't read", e.message)
+        assertEquals(UiText(R.string.lms_error_unreadable), e.text)
     }
 
     @Test

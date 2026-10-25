@@ -2,6 +2,7 @@ package com.ernestnguyen.cmcu.iu.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.iu.portal.ComponentAttempt
 import com.ernestnguyen.cmcu.iu.portal.CourseGrade
 import com.ernestnguyen.cmcu.iu.portal.PortalApi
@@ -9,6 +10,7 @@ import com.ernestnguyen.cmcu.iu.portal.PortalException
 import com.ernestnguyen.cmcu.iu.portal.Program
 import com.ernestnguyen.cmcu.iu.portal.SessionExpiredException
 import com.ernestnguyen.cmcu.iu.portal.Transcript
+import com.ernestnguyen.cmcu.ui.common.UiText
 import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +24,7 @@ data class GradesUiState(
     val programId: String? = null,
     val transcript: Transcript? = null,
     val loading: Boolean = true,
-    val error: String? = null,
+    val error: UiText? = null,
     val sessionExpired: Boolean = false,
 ) {
     val program: Program? get() = programs.firstOrNull { it.id == programId }
@@ -32,7 +34,7 @@ data class ComponentScoresUiState(
     val course: CourseGrade,
     /** Null while loading. */
     val attempts: List<ComponentAttempt>? = null,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 class GradesViewModel(
@@ -76,7 +78,7 @@ class GradesViewModel(
             } catch (e: SessionExpiredException) {
                 unauthorized()?.let { ComponentScoresUiState(course, error = it) }
             } catch (e: PortalException) {
-                ComponentScoresUiState(course, error = e.message)
+                ComponentScoresUiState(course, error = e.text)
             } catch (e: IOException) {
                 ComponentScoresUiState(course, error = OFFLINE_MESSAGE)
             }
@@ -89,7 +91,7 @@ class GradesViewModel(
     }
 
     /** Same rule as [ScheduleViewModel]: a session straight from sign-in that was never accepted hasn't expired. */
-    private fun unauthorized(): String? {
+    private fun unauthorized(): UiText? {
         if (freshSignIn && !sessionAccepted) return REJECTED_MESSAGE
         _state.update { it.copy(loading = false, sessionExpired = true) }
         return null
@@ -109,7 +111,7 @@ class GradesViewModel(
                 }
                 val programId = current.programId
                 if (programId == null) {
-                    _state.update { it.copy(loading = false, error = "The portal has no study program for this account.") }
+                    _state.update { it.copy(loading = false, error = UiText(R.string.grades_no_program)) }
                     return@launch
                 }
                 val transcript = api.transcript(programId)
@@ -119,7 +121,7 @@ class GradesViewModel(
                 val message = unauthorized()
                 if (message != null) _state.update { it.copy(loading = false, error = message) }
             } catch (e: PortalException) {
-                _state.update { it.copy(loading = false, error = e.message) }
+                _state.update { it.copy(loading = false, error = e.text) }
             } catch (e: IOException) {
                 _state.update { it.copy(loading = false, error = OFFLINE_MESSAGE) }
             }

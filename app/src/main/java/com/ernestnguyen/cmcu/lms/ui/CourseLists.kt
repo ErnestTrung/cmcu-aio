@@ -30,8 +30,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.lms.LmsContainer
 import com.ernestnguyen.cmcu.lms.data.LmsLink
 import com.ernestnguyen.cmcu.lms.data.courseTitle
@@ -46,18 +48,19 @@ import com.ernestnguyen.cmcu.lms.data.points
 import com.ernestnguyen.cmcu.lms.data.sections
 import com.ernestnguyen.cmcu.lms.data.status
 import com.ernestnguyen.cmcu.ui.common.ListViewModel
+import com.ernestnguyen.cmcu.ui.common.appLocale
+import com.ernestnguyen.cmcu.ui.common.resolve
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Locale
 
 /** A module and the course it's from, which its items' links need. */
 data class CourseModule(val courseId: String, val module: Module)
 
 /** The modules of every LMS course a subject has (normally one). */
-class ModulesViewModel(app: LmsContainer, private val courseIds: List<String>) : ListViewModel<CourseModule>("the LMS") {
+class ModulesViewModel(app: LmsContainer, private val courseIds: List<String>) : ListViewModel<CourseModule>(R.string.site_lms) {
     private val repo = app.repository
 
     override suspend fun fetch() = coroutineScope {
@@ -65,7 +68,7 @@ class ModulesViewModel(app: LmsContainer, private val courseIds: List<String>) :
     }
 }
 
-class CourseAssignmentsViewModel(app: LmsContainer, private val courseIds: List<String>) : ListViewModel<Assignment>("the LMS") {
+class CourseAssignmentsViewModel(app: LmsContainer, private val courseIds: List<String>) : ListViewModel<Assignment>(R.string.site_lms) {
     private val repo = app.repository
 
     override suspend fun fetch() = coroutineScope {
@@ -77,13 +80,13 @@ class CourseAssignmentsViewModel(app: LmsContainer, private val courseIds: List<
 fun LazyListScope.moduleRows(modules: List<CourseModule>, now: Instant, opener: LmsOpener) {
     for ((courseId, module) in modules) {
         item(key = "module:$courseId:${module.id}") {
-            SectionHeader(if (module.state == "locked") "${module.name.orEmpty()} (locked)" else module.name.orEmpty())
+            SectionHeader(if (module.state == "locked") stringResource(R.string.lms_module_locked, module.name.orEmpty()) else module.name.orEmpty())
         }
         val items = module.items.orEmpty()
         if (items.isEmpty()) {
             item(key = "module-empty:$courseId:${module.id}") {
                 Text(
-                    "Nothing in this module yet.",
+                    stringResource(R.string.lms_module_empty),
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -98,7 +101,7 @@ fun LazyListScope.moduleRows(modules: List<CourseModule>, now: Instant, opener: 
 /** Assignments in the website's sections: missing, upcoming, undated, past. */
 fun LazyListScope.assignmentRows(assignments: List<Assignment>, now: Instant, onOpen: (Assignment) -> Unit) {
     for ((section, list) in assignments.sections(now)) {
-        item(key = "section:$section") { SectionHeader(section) }
+        item(key = "section:$section") { SectionHeader(stringResource(section.title)) }
         items(list, key = { "assignment:${it.courseId}:${it.id}" }) { assignment ->
             AssignmentRow(assignment, now, onClick = { onOpen(assignment) })
         }
@@ -109,12 +112,12 @@ fun LazyListScope.assignmentRows(assignments: List<Assignment>, now: Instant, on
 @Composable
 fun MissingRow(assignment: Assignment, now: Instant, onClick: () -> Unit) {
     val course = assignment.course?.name?.let(::courseTitle)
-    val due = assignment.due?.let { "Due ${dateTimeLabel(it, now, ZoneId.systemDefault(), Locale.getDefault())}" }
+    val due = assignment.due?.let { stringResource(R.string.lms_due, dateTimeLabel(it, now, ZoneId.systemDefault(), appLocale()).resolve()) }
     ListItem(
         leadingContent = {
             Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = null, tint = MaterialTheme.colorScheme.error)
         },
-        headlineContent = { Text(assignment.name ?: "Untitled assignment", maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { Text(assignment.name ?: stringResource(R.string.lms_untitled_assignment), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = listOfNotNull(course, due).takeIf { it.isNotEmpty() }?.let { lines ->
             { Text(lines.joinToString("\n"), maxLines = 2, overflow = TextOverflow.Ellipsis) }
         },
@@ -135,20 +138,20 @@ private fun ModuleItemRow(item: ModuleItem, courseId: String, now: Instant, open
     }
     val link = item.link(courseId)
     val locked = item.details?.lockedForUser == true
-    val due = instant(item.details?.dueAt)?.let { "Due ${dateTimeLabel(it, now, ZoneId.systemDefault(), Locale.getDefault())}" }
+    val due = instant(item.details?.dueAt)?.let { stringResource(R.string.lms_due, dateTimeLabel(it, now, ZoneId.systemDefault(), appLocale()).resolve()) }
     val downloading = link is LmsLink.File && link.fileId in opener.downloading
     ListItem(
         leadingContent = { Icon(itemIcon(item), contentDescription = item.type) },
-        headlineContent = { Text(item.title ?: "Untitled", maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { Text(item.title ?: stringResource(R.string.lms_untitled), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = when {
-            locked -> ({ Text("Locked") })
+            locked -> ({ Text(stringResource(R.string.lms_locked)) })
             due != null -> ({ Text(due) })
             else -> null
         },
         trailingContent = when {
             downloading -> ({ CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) })
             locked -> ({ Icon(Icons.Filled.Lock, contentDescription = null) })
-            link is LmsLink.External -> ({ Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Opens in your browser") })
+            link is LmsLink.External -> ({ Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.lms_opens_in_browser)) })
             else -> null
         },
         modifier = Modifier.clickable(enabled = link != null) { link?.let { opener.open(it, item.title.orEmpty()) } }.then(indent),
@@ -157,11 +160,11 @@ private fun ModuleItemRow(item: ModuleItem, courseId: String, now: Instant, open
 
 @Composable
 private fun AssignmentRow(assignment: Assignment, now: Instant, onClick: () -> Unit) {
-    val due = assignment.due?.let { "Due ${dateTimeLabel(it, now, ZoneId.systemDefault(), Locale.getDefault())}" }
-    val points = assignment.pointsPossible?.takeIf { it > 0 }?.let { "${it.points()} pts" }
+    val due = assignment.due?.let { stringResource(R.string.lms_due, dateTimeLabel(it, now, ZoneId.systemDefault(), appLocale()).resolve()) }
+    val points = assignment.pointsPossible?.takeIf { it > 0 }?.let { stringResource(R.string.lms_points_short, it.points()) }
     val status = assignment.status()
     ListItem(
-        headlineContent = { Text(assignment.name ?: "Untitled assignment", maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { Text(assignment.name ?: stringResource(R.string.lms_untitled_assignment), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = listOfNotNull(due, points).takeIf { it.isNotEmpty() }?.let { parts ->
             { Text(parts.joinToString(" · ")) }
         },

@@ -39,6 +39,10 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources {
+        // Lists English and Vietnamese under the system's per-app language setting (Android 13+).
+        generateLocaleConfig = true
+    }
     packaging {
         resources {
             // commonmark and jlatexmath both ship these.
@@ -50,6 +54,7 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)

@@ -1,7 +1,10 @@
 package com.ernestnguyen.cmcu.lms.data
 
+import androidx.annotation.StringRes
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.lms.data.net.Assignment
 import com.ernestnguyen.cmcu.lms.data.net.ModuleItem
+import com.ernestnguyen.cmcu.ui.common.UiText
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -10,7 +13,7 @@ import java.time.format.DateTimeParseException
 import java.util.Locale
 
 /** How the student's submission stands, labelled the way the website's assignment list does. */
-data class SubmissionStatus(val label: String, val tone: Tone) {
+data class SubmissionStatus(val label: UiText, val tone: Tone) {
     enum class Tone { Bad, Good, Neutral }
 }
 
@@ -20,12 +23,12 @@ val Assignment.due: Instant? get() = instant(dueAt)
 fun Assignment.status(): SubmissionStatus? {
     val submission = submission ?: return null
     return when {
-        submission.excused -> SubmissionStatus("Excused", SubmissionStatus.Tone.Neutral)
+        submission.excused -> SubmissionStatus(UiText(R.string.lms_status_excused), SubmissionStatus.Tone.Neutral)
         submission.workflowState == "graded" && (submission.score != null || submission.grade != null) ->
-            SubmissionStatus("Graded: ${scoreText()}", SubmissionStatus.Tone.Good)
-        submission.missing -> SubmissionStatus("Missing", SubmissionStatus.Tone.Bad)
-        submission.submittedAt != null && submission.late -> SubmissionStatus("Submitted late", SubmissionStatus.Tone.Neutral)
-        submission.submittedAt != null -> SubmissionStatus("Submitted", SubmissionStatus.Tone.Good)
+            SubmissionStatus(UiText(R.string.lms_status_graded, scoreText()), SubmissionStatus.Tone.Good)
+        submission.missing -> SubmissionStatus(UiText(R.string.lms_status_missing), SubmissionStatus.Tone.Bad)
+        submission.submittedAt != null && submission.late -> SubmissionStatus(UiText(R.string.lms_status_late), SubmissionStatus.Tone.Neutral)
+        submission.submittedAt != null -> SubmissionStatus(UiText(R.string.lms_status_submitted), SubmissionStatus.Tone.Good)
         else -> null
     }
 }
@@ -47,33 +50,41 @@ private fun Assignment.scoreText(): String {
 /** 10.0 → "10", 7.5 → "7.5". */
 fun Double.points(): String = if (this % 1.0 == 0.0) toLong().toString() else toString()
 
-/** The website's assignment list sections, in its order, leaving out empty ones. */
-fun List<Assignment>.sections(now: Instant): List<Pair<String, List<Assignment>>> {
+/** The website's assignment list sections, in its order. */
+enum class AssignmentSection(@param:StringRes val title: Int) {
+    Missing(R.string.lms_section_missing),
+    Upcoming(R.string.lms_section_upcoming),
+    NoDueDate(R.string.lms_section_undated),
+    Past(R.string.lms_section_past),
+}
+
+/** The assignments in their [AssignmentSection]s, leaving out empty ones. */
+fun List<Assignment>.sections(now: Instant): List<Pair<AssignmentSection, List<Assignment>>> {
     val (missing, rest) = partition { it.submission?.missing == true }
     val (dated, undated) = rest.partition { it.due != null }
     val (upcoming, past) = dated.partition { it.due!! >= now }
     return listOf(
-        "Missing" to missing.sortedBy { it.due },
-        "Upcoming" to upcoming.sortedBy { it.due },
-        "No due date" to undated,
-        "Past" to past.sortedByDescending { it.due },
+        AssignmentSection.Missing to missing.sortedBy { it.due },
+        AssignmentSection.Upcoming to upcoming.sortedBy { it.due },
+        AssignmentSection.NoDueDate to undated,
+        AssignmentSection.Past to past.sortedByDescending { it.due },
     ).filter { it.second.isNotEmpty() }
 }
 
-fun submissionTypesLabel(types: List<String>): String? =
-    types.mapNotNull { SUBMISSION_TYPE_NAMES[it] }.distinct().joinToString(", ").ifEmpty { null }
+/** How an assignment is turned in, as the website names the ways. */
+fun submissionTypeNames(types: List<String>): List<Int> = types.mapNotNull { SUBMISSION_TYPE_NAMES[it] }.distinct()
 
 /** "today, 23:59", "tomorrow, 09:00", "Sat 20 Sep, 23:59"; the year only when it isn't this year. */
-fun dateTimeLabel(at: Instant, now: Instant, zone: ZoneId, locale: Locale): String {
+fun dateTimeLabel(at: Instant, now: Instant, zone: ZoneId, locale: Locale): UiText {
     val time = at.atZone(zone)
     val today = now.atZone(zone).toLocalDate()
-    val day = when (time.toLocalDate()) {
-        today -> "today"
-        today.plusDays(1) -> "tomorrow"
-        today.minusDays(1) -> "yesterday"
-        else -> time.format(DateTimeFormatter.ofPattern(if (time.year == today.year) "EEE d MMM" else "EEE d MMM yyyy", locale))
+    val clock = time.format(DateTimeFormatter.ofPattern("HH:mm", locale))
+    return when (time.toLocalDate()) {
+        today -> UiText(R.string.date_today_at, clock)
+        today.plusDays(1) -> UiText(R.string.date_tomorrow_at, clock)
+        today.minusDays(1) -> UiText(R.string.date_yesterday_at, clock)
+        else -> UiText(R.string.date_at, time.format(DateTimeFormatter.ofPattern(if (time.year == today.year) "EEE d MMM" else "EEE d MMM yyyy", locale)), clock)
     }
-    return "$day, ${time.format(DateTimeFormatter.ofPattern("HH:mm", locale))}"
 }
 
 /** "Khoa học dữ liệu-1-1-26(N01).LT/LT+TH" → "Khoa học dữ liệu": the subject, without the class section the school appends. */
@@ -106,14 +117,14 @@ private val ONLINE_SUBMISSION_TYPES = setOf(
 )
 
 private val SUBMISSION_TYPE_NAMES = mapOf(
-    "online_upload" to "File upload",
-    "online_text_entry" to "Text entry",
-    "online_url" to "Website URL",
-    "online_quiz" to "Quiz",
-    "discussion_topic" to "Discussion",
-    "media_recording" to "Media recording",
-    "student_annotation" to "Annotation",
-    "external_tool" to "External tool",
-    "on_paper" to "On paper",
-    "none" to "No submission",
+    "online_upload" to R.string.lms_type_upload,
+    "online_text_entry" to R.string.lms_type_text,
+    "online_url" to R.string.lms_type_url,
+    "online_quiz" to R.string.lms_type_quiz,
+    "discussion_topic" to R.string.lms_type_discussion,
+    "media_recording" to R.string.lms_type_media,
+    "student_annotation" to R.string.lms_type_annotation,
+    "external_tool" to R.string.lms_type_tool,
+    "on_paper" to R.string.lms_type_paper,
+    "none" to R.string.lms_type_none,
 )

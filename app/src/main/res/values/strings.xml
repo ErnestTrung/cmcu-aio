@@ -1,8 +1,374 @@
-<resources>
-    <string name="app_name">CMCU</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">CMCU</string>
 
+    <!-- Shared across screens. -->
+    <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_try_again">Try again</string>
+    <string name="common_done">Done</string>
+    <string name="common_unreachable">Couldn\'t reach %s</string>
+    <string name="common_download_failed">Couldn\'t download the file</string>
+    <string name="common_no_app_for_type">No app on this phone opens %s files</string>
+    <string name="common_no_app_for_file">No app on this phone opens this kind of file</string>
+    <string name="common_no_app_for_link">No app on this phone opens this link</string>
+    <string name="common_link_unsupported">The app can\'t open this kind of link</string>
+    <string name="common_save_failed">Couldn\'t save the file</string>
+    <string name="common_list_separator">", "</string>
+    <string name="common_list_last">%1$s and %2$s</string>
+    <string name="common_close">Close</string>
+
+    <!-- Settings. -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <!-- Each language by its own name, so it can be found whatever the app is in. -->
+    <string name="settings_language_english" translatable="false">English</string>
+    <string name="settings_language_vietnamese" translatable="false">Tiếng Việt</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_sign_out_summary">Of the IU portal, EduX, the LMS and E-Learning</string>
+    <string name="settings_sign_out_title">Sign out of every site?</string>
+    <string name="settings_sign_out_message">You\'ll sign in again with your Microsoft account.</string>
+
+    <!-- The school sites, as they read in the middle of a sentence. -->
+    <string name="site_portal">the IU portal</string>
+    <string name="site_edux">EduX</string>
+    <string name="site_lms">the LMS</string>
+    <string name="site_elearning">E-Learning</string>
+
+    <!-- EduX. -->
+    <string name="edux_error_status">EduX error %d</string>
+    <string name="edux_error_empty">EduX sent nothing back</string>
+    <string name="edux_error_sign_in">EduX wouldn\'t sign you in</string>
+    <string name="edux_error_no_lesson_session">EduX didn\'t start a lesson session</string>
+    <string name="edux_error_no_chat">EduX didn\'t create a chat</string>
+    <string name="edux_error_no_questions">EduX didn\'t make any questions</string>
+
+    <!-- E-Learning. -->
+    <string name="elearning_error_status">E-Learning error %d</string>
+    <string name="elearning_error_empty">E-Learning sent nothing back</string>
+    <string name="elearning_error_unreadable">E-Learning sent something the app couldn\'t read</string>
+    <string name="elearning_error_session_ended">Your E-Learning session ended</string>
+    <string name="elearning_error_signed_in_elsewhere">You signed in to E-Learning somewhere else</string>
+    <string name="elearning_error_forbidden">E-Learning doesn\'t let you open this</string>
+    <string name="elearning_error_gone">This isn\'t on E-Learning anymore</string>
+    <string name="elearning_error_microsoft">Microsoft wouldn\'t sign you in to E-Learning</string>
+    <string name="elearning_error_no_token">Microsoft didn\'t send a sign-in token</string>
+    <string name="elearning_error_bad_file_address">The file\'s address isn\'t valid</string>
+    <string name="elearning_error_file_status">E-Learning wouldn\'t send the file (error %d)</string>
+    <string name="elearning_progress">%d%% done</string>
+    <string name="elearning_course_locked">This course is locked</string>
+    <string name="elearning_done">Done</string>
+    <string name="elearning_watched">%d%% watched</string>
+    <string name="elearning_not_started">Not started</string>
+    <string name="elearning_score">Score %1$s/%2$s</string>
+    <string name="elearning_score_hidden">Submitted, score not out yet</string>
+    <string name="elearning_grading">Submitted, waiting to be marked</string>
+    <string name="elearning_rejected">Submission rejected</string>
+    <string name="elearning_not_submitted">Not submitted</string>
+    <string name="elearning_opens">Opens %s</string>
+    <string name="elearning_overdue">Overdue</string>
+    <string name="elearning_lock_prerequisites">Finish %s first</string>
+    <string name="elearning_lock_sequence">Finish the one before it first</string>
+    <string name="elearning_not_open">Not open yet</string>
+    <string name="elearning_closed_at">Closed %s</string>
+    <string name="elearning_closed">Closed</string>
+    <string name="elearning_leave_quiz_title">Leave this quiz?</string>
+    <string name="elearning_stay">Stay</string>
+    <string name="elearning_leave_submits">If you\'ve started it, leaving hands in your answers as they are.</string>
+    <string name="elearning_leave_timer_runs">If you\'ve started it, its timer keeps running while you\'re away.</string>
+    <string name="elearning_leave_timer_stops">If you\'ve started it, its timer stops until you come back to it.</string>
+    <string name="elearning_open_website">Open on the website</string>
+    <string name="elearning_no_answer">E-Learning didn\'t answer</string>
+    <string name="elearning_lecture_not_open">This lecture isn\'t open to you yet.</string>
+    <string name="elearning_lecture_no_slides">This lecture has no slides yet.</string>
+    <string name="elearning_lecture_finished">Lecture finished</string>
+    <string name="elearning_progress_failed">Couldn\'t save your progress: %s</string>
+    <string name="elearning_finish_failed">Couldn\'t save that you finished this lecture: %s</string>
+    <string name="elearning_material_not_open">This isn\'t open to you yet.</string>
+    <string name="elearning_material_empty">There\'s nothing here the app can show.</string>
+    <string name="elearning_embed_pdf">PDF</string>
+    <string name="elearning_embed_pdf_hint">Opens in your PDF viewer</string>
+    <string name="elearning_embed_image">Image</string>
+    <string name="elearning_embed_page">Embedded page</string>
+
+    <!-- LMS. -->
+    <string name="lms_error_status">LMS error %d</string>
+    <string name="lms_error_unreadable">The LMS sent something the app couldn\'t read</string>
+    <string name="lms_error_session_ended">Your LMS session ended</string>
+    <string name="lms_error_forbidden">The LMS doesn\'t let students see this</string>
+    <string name="lms_error_gone">This isn\'t on the LMS anymore</string>
+    <string name="lms_error_file_locked">This file is locked</string>
+    <string name="lms_error_file_status">The LMS wouldn\'t send the file (error %d)</string>
+    <string name="lms_status_excused">Excused</string>
+    <string name="lms_status_graded">Graded: %s</string>
+    <string name="lms_status_missing">Missing</string>
+    <string name="lms_status_late">Submitted late</string>
+    <string name="lms_status_submitted">Submitted</string>
+    <string name="lms_section_missing">Missing</string>
+    <string name="lms_section_upcoming">Upcoming</string>
+    <string name="lms_section_undated">No due date</string>
+    <string name="lms_section_past">Past</string>
+    <string name="lms_type_upload">File upload</string>
+    <string name="lms_type_text">Text entry</string>
+    <string name="lms_type_url">Website URL</string>
+    <string name="lms_type_quiz">Quiz</string>
+    <string name="lms_type_discussion">Discussion</string>
+    <string name="lms_type_media">Media recording</string>
+    <string name="lms_type_annotation">Annotation</string>
+    <string name="lms_type_tool">External tool</string>
+    <string name="lms_type_paper">On paper</string>
+    <string name="lms_type_none">No submission</string>
+    <string name="lms_due">Due %s</string>
+    <string name="lms_turned_in">Turned in %s</string>
+    <string name="lms_points">%s points</string>
+    <string name="lms_points_short">%s pts</string>
+    <string name="lms_untitled">Untitled</string>
+    <string name="lms_untitled_assignment">Untitled assignment</string>
+    <string name="lms_locked">Locked</string>
+    <string name="lms_module_locked">%s (locked)</string>
+    <string name="lms_module_empty">Nothing in this module yet.</string>
+    <string name="lms_opens_in_browser">Opens in your browser</string>
+    <string name="lms_open_in_browser">Open in your browser</string>
+    <string name="lms_open_on_lms">Open on the LMS</string>
+    <string name="lms_submit_on_lms">Submit on the LMS</string>
+    <string name="lms_assignment_no_description">This assignment has no description.</string>
+    <string name="lms_assignment_locked">This assignment is locked</string>
+    <string name="lms_page_locked">This page is locked</string>
+    <string name="lms_page_empty">This page is empty.</string>
+
+    <!-- IU portal. -->
+    <string name="portal_offline">Couldn\'t reach the portal. Check your connection and try again.</string>
+    <string name="portal_rejected_sign_in">The portal turned down this sign-in. Try again, or sign out and back in.</string>
+    <string name="portal_error_unexpected">Unexpected response from the portal.</string>
+    <string name="portal_error_rejected">The portal rejected the request.</string>
+    <string name="portal_error_unreadable">Couldn\'t read the portal\'s response.</string>
+
+    <!-- Schedule. -->
+    <string name="schedule_checked_in">Checked in.</string>
+    <string name="schedule_no_class">No class right now.</string>
+    <string name="schedule_no_class_next">No class right now. Next: %1$s at %2$s.</string>
+    <string name="schedule_title">Schedule</string>
+    <string name="schedule_today">Today</string>
+    <string name="schedule_previous_week">Previous week</string>
+    <string name="schedule_next_week">Next week</string>
+    <string name="schedule_week">%1$s – %2$s %3$d</string>
+    <string name="schedule_no_classes">No classes this day.</string>
+    <string name="schedule_room">Room %s</string>
+    <string name="schedule_periods">Periods %1$s–%2$s</string>
+    <string name="schedule_exam">Exam</string>
+    <string name="schedule_no_check_in_for_exams">Check-in isn\'t available for exams.</string>
+    <string name="schedule_keyword">Attendance keyword</string>
+    <string name="schedule_ip">IP shown to the lecturer: %s</string>
+    <string name="schedule_ip_looking_up">IP shown to the lecturer: looking up…</string>
+    <string name="schedule_ip_unknown">IP shown to the lecturer: unknown</string>
+    <string name="schedule_check_in">Check in</string>
+
+    <!-- Grades. -->
+    <string name="grades_no_program">The portal has no study program for this account.</string>
+    <string name="grades_title">Grades</string>
+    <string name="grades_none">No grades yet.</string>
+    <string name="grades_change_program">Change program</string>
+    <string name="grades_selected">Selected</string>
+    <string name="grades_new">New grades</string>
+    <string name="grades_owed">Owed courses</string>
+    <string name="grades_cumulative_gpa">Cumulative GPA</string>
+    <string name="grades_average">Average</string>
+    <string name="grades_credits_earned_of">%1$s of %2$s credits earned</string>
+    <string name="grades_credits_earned">%s credits earned</string>
+    <string name="grades_credits_taken">%s taken</string>
+    <string name="grades_credits">%s credits</string>
+    <string name="grades_semester">Semester %s</string>
+    <string name="grades_term_average">Average %s / 4</string>
+    <string name="grades_score">Score %s</string>
+    <string name="grades_attempt">Attempt %1$s, exam %2$s</string>
+    <string name="grades_attempt_heading">Attempt %1$s · exam %2$s</string>
+    <string name="grades_no_component_scores">No component scores yet.</string>
+
+    <!-- Tabs. -->
+    <string name="tab_schedule">Schedule</string>
+    <string name="tab_grades">Grades</string>
+    <string name="tab_courses">Courses</string>
+    <plurals name="tab_missing">
+        <item quantity="one">%d missing</item>
+        <item quantity="other">%d missing</item>
+    </plurals>
+
+    <!-- Courses. -->
+    <string name="courses_title">Your subjects</string>
+    <string name="courses_choose_title">Choose subjects to show</string>
+    <string name="courses_hide">Hide subjects</string>
+    <string name="courses_not_signed_in">Not signed in to %s</string>
+    <string name="courses_sign_in">Sign in</string>
+    <string name="courses_missing">Missing</string>
+    <string name="courses_missing_count">Missing (%d)</string>
+    <string name="courses_nothing_missing">Nothing missing</string>
+    <string name="courses_nothing_missing_detail">Everything past its due date has been turned in.</string>
+    <string name="courses_subjects">Subjects</string>
+    <string name="courses_no_subjects">You have no subjects on EduX, the LMS or E-Learning yet.</string>
+    <string name="courses_all_hidden">You\'ve hidden all your subjects.</string>
+    <plurals name="courses_hidden_count">
+        <item quantity="one">%d hidden subject</item>
+        <item quantity="other">%d hidden subjects</item>
+    </plurals>
+
+    <!-- A subject. -->
+    <string name="subject_tab_lessons">Lessons</string>
+    <string name="subject_tab_elearning">E-Learning</string>
+    <string name="subject_tab_material">Material</string>
+    <string name="subject_tab_assignments">Assignments</string>
+    <string name="subject_nothing">%s has nothing on EduX, the LMS or E-Learning yet.</string>
+    <string name="subject_no_tutors">No AI tutors on EduX yet.</string>
+    <string name="subject_no_elearning">Nothing on E-Learning yet.</string>
+    <string name="subject_no_material">No material on the LMS yet.</string>
+    <string name="subject_no_assignments">No assignments on the LMS yet.</string>
+
+    <!-- Signing in. -->
+    <string name="signin_title">Sign in with your school account</string>
+    <string name="signin_progress">Signing in to %s…</string>
+    <string name="signin_failed">Couldn\'t sign in to %1$s: %2$s</string>
+    <string name="signin_dropped">%s signed you out again straight after signing in.</string>
+    <string name="signin_again">Sign in again</string>
+    <string name="signin_not_now">Not now</string>
+    <string name="signin_state_mismatch">Microsoft\'s answer didn\'t match this sign-in.</string>
+    <string name="signin_no_code">Microsoft didn\'t send a sign-in code.</string>
+
+    <!-- EduX tutor chat. -->
+    <string name="chat_ask">Ask the tutor</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_stop">Stop</string>
+    <string name="chat_get_answer">Get the tutor\'s answer</string>
+    <string name="chat_error_open">Couldn\'t open this chat</string>
+    <string name="chat_error_unreachable">Couldn\'t reach the tutor</string>
+    <string name="chat_error_live">Couldn\'t connect to the live chat</string>
+    <string name="chat_error_no_answer">The tutor couldn\'t answer</string>
+    <string name="audio_failed">Can\'t play audio</string>
+
+    <!-- EduX tutors and their lessons. -->
+    <string name="tutors_other">Other</string>
+    <string name="tutors_finished">Finished</string>
+    <plurals name="tutors_progress">
+        <item quantity="one">%1$d/%2$d slide</item>
+        <item quantity="other">%1$d/%2$d slides</item>
+    </plurals>
+    <string name="lessons_none">This tutor has no lessons yet.</string>
+    <string name="lessons_only_test">This tutor has a test but no slides.</string>
+    <string name="lessons_test">Lesson test</string>
+    <string name="lessons_test_detail">A timed test made from these slides</string>
+    <string name="lessons_slide">Slide %s</string>
+    <string name="lessons_untitled">Untitled</string>
+    <string name="lessons_video">Video</string>
+    <plurals name="lessons_right_to_pass">
+        <item quantity="one">%d right answer to pass</item>
+        <item quantity="other">%d right answers to pass</item>
+    </plurals>
+    <string name="lessons_completed">Lesson completed</string>
+    <string name="lessons_continue">Continue lesson (slide %1$d/%2$d)</string>
+    <string name="slides_position">%1$d of %2$d · %3$s</string>
+    <string name="slides_none">This tutor has no slides yet.</string>
+    <string name="slides_passed">Passed</string>
+    <plurals name="slides_progress_to_pass">
+        <item quantity="one">%1$d of %2$d right answer to pass</item>
+        <item quantity="other">%1$d of %2$d right answers to pass</item>
+    </plurals>
+    <string name="slides_has_questions">Has questions</string>
+    <string name="slides_no_content">This slide has no content yet.</string>
+    <string name="slides_notes">Lesson notes</string>
+    <string name="slides_show_notes">Show notes</string>
+    <string name="slides_hide_notes">Hide notes</string>
+    <string name="slides_listen">Listen</string>
+    <string name="slides_listen_question">Listen to the question</string>
+    <string name="slides_question">Question</string>
+    <!-- A fraction, which reads the same whatever the count. -->
+    <string name="slides_question_progress" tools:ignore="PluralsCandidate">%1$d/%2$d right to pass</string>
+    <string name="slides_check">Check</string>
+    <string name="slides_next_slide">Next slide</string>
+    <string name="slides_next_question">Next question</string>
+    <string name="slides_another_question">Try another question</string>
+    <string name="slides_correct_answer">Correct answer</string>
+    <string name="slides_correct">Correct</string>
+    <string name="slides_not_quite">Not quite</string>
+    <string name="slides_correct_answer_was">Correct answer: %s.</string>
+    <string name="slides_you_passed">You passed this slide.</string>
+    <string name="slides_video">Lesson video</string>
+    <string name="slides_video_no_link">This video has no link yet.</string>
+    <string name="slides_watch_video">Watch video</string>
+
+    <!-- EduX lesson test. -->
+    <string name="exam_no_pasting">Pasting is turned off for this test</string>
+    <string name="exam_submit_failed">Couldn\'t submit: %s</string>
+    <string name="exam_no_session">The test has no session</string>
+    <string name="exam_passage_unsupported">This passage\'s file type only opens on the website.</string>
+    <string name="exam_passage_failed">Couldn\'t open the passage</string>
+    <string name="exam_passage_empty">The passage file is empty</string>
+    <string name="exam_leave_title">Leave the test?</string>
+    <string name="exam_leave_message">Your answers are only kept on this screen, so leaving loses them. Nothing is submitted, so it doesn\'t use an attempt.</string>
+    <string name="exam_leave">Leave</string>
+    <string name="exam_keep_going">Keep going</string>
+    <!-- A fraction, which reads the same whatever the count. -->
+    <string name="exam_answered" tools:ignore="PluralsCandidate">%1$d of %2$d answered</string>
+    <string name="exam_generating">Generating your test…</string>
+    <string name="exam_grading">Grading… essays can take a minute</string>
+    <string name="exam_deadline">Deadline: %s</string>
+    <string name="exam_attempts_used">Attempts used: %1$d of %2$d</string>
+    <string name="exam_intro">A new paper is generated when you start and the timer begins straight away. Answer every question to submit; if time runs out, what you\'ve answered is handed in. Only submitting uses an attempt.</string>
+    <string name="exam_not_available">Not available</string>
+    <string name="exam_no_attempts">No attempts left</string>
+    <string name="exam_start_test">Start test</string>
+    <string name="exam_start_title">Start the test now?</string>
+    <plurals name="exam_start_message">
+        <item quantity="one">The timer starts immediately. Submitting, including the automatic submit when time runs out, uses your last remaining attempt.</item>
+        <item quantity="other">The timer starts immediately. Submitting, including the automatic submit when time runs out, uses one of your %d remaining attempts.</item>
+    </plurals>
+    <string name="exam_start">Start</string>
+    <string name="exam_not_yet">Not yet</string>
+    <string name="exam_questions">Questions</string>
+    <string name="exam_passage">Reading passage</string>
+    <string name="exam_submit">Submit</string>
+    <plurals name="exam_left">
+        <item quantity="one">%d left to answer</item>
+        <item quantity="other">%d left to answer</item>
+    </plurals>
+    <string name="exam_question_heading">Question %1$d · %2$s</string>
+    <string name="exam_question">Question %d</string>
+    <string name="exam_type_choice">Multiple choice</string>
+    <string name="exam_type_blank">Fill in the blank</string>
+    <string name="exam_type_essay">Essay</string>
+    <string name="exam_type_true_false">True or false</string>
+    <string name="exam_your_answer">Your answer</string>
+    <string name="exam_write_answer">Write your answer</string>
+    <string name="exam_your_score">Your score</string>
+    <string name="exam_took">Took %s</string>
+    <string name="exam_strengths">What you\'ve mastered</string>
+    <string name="exam_gaps">What to review</string>
+    <string name="exam_recommendations">Recommendations</string>
+    <string name="exam_by_question">Question by question</string>
+    <string name="exam_right">Right</string>
+    <string name="exam_wrong">Wrong</string>
+    <string name="exam_back_to_lesson">Back to the lesson</string>
+
+    <!-- Dates, for when something is due or was turned in. -->
+    <string name="date_today_at">today, %s</string>
+    <string name="date_tomorrow_at">tomorrow, %s</string>
+    <string name="date_yesterday_at">yesterday, %s</string>
+    <string name="date_at">%1$s, %2$s</string>
+
+    <!-- Home-screen widget. -->
     <string name="widget_description">Check in to the class happening now</string>
     <string name="widget_label">Attendance</string>
     <string name="widget_title">Check in to your class</string>
     <string name="widget_action">Enter keyword</string>
+    <string name="widget_app">CMC Check-in</string>
+    <string name="widget_sign_in_prompt">Sign in to check in</string>
+    <string name="widget_sign_in">Sign in</string>
+    <string name="widget_now">Now</string>
+    <string name="widget_next">Next</string>
+    <string name="widget_not_loaded">Schedule not loaded yet</string>
+    <string name="widget_no_more_classes">No more classes today</string>
+    <string name="widget_open">Open</string>
+    <string name="widget_open_schedule">Open schedule</string>
 </resources>

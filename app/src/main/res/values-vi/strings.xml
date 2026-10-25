@@ -1,0 +1,361 @@
+<resources>
+    <!-- Shared across screens. -->
+    <string name="common_back">Quay lại</string>
+    <string name="common_cancel">Hủy</string>
+    <string name="common_try_again">Thử lại</string>
+    <string name="common_done">Xong</string>
+    <string name="common_unreachable">Không kết nối được với %s</string>
+    <string name="common_download_failed">Không tải được tệp</string>
+    <string name="common_no_app_for_type">Điện thoại không có ứng dụng nào mở được tệp %s</string>
+    <string name="common_no_app_for_file">Điện thoại không có ứng dụng nào mở được loại tệp này</string>
+    <string name="common_no_app_for_link">Điện thoại không có ứng dụng nào mở được liên kết này</string>
+    <string name="common_link_unsupported">Ứng dụng không mở được loại liên kết này</string>
+    <string name="common_save_failed">Không lưu được tệp</string>
+    <string name="common_list_separator">", "</string>
+    <string name="common_list_last">%1$s và %2$s</string>
+    <string name="common_close">Đóng</string>
+
+    <!-- Settings. -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_theme">Giao diện</string>
+    <string name="settings_theme_system">Hệ thống</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_dark">Tối</string>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="settings_language_system">Theo hệ thống</string>
+    <string name="settings_account">Tài khoản</string>
+    <string name="settings_sign_out">Đăng xuất</string>
+    <string name="settings_sign_out_summary">Khỏi cổng thông tin IU, EduX, LMS và E-Learning</string>
+    <string name="settings_sign_out_title">Đăng xuất khỏi tất cả các trang?</string>
+    <string name="settings_sign_out_message">Lần sau bạn sẽ đăng nhập lại bằng tài khoản Microsoft.</string>
+
+    <!-- The school sites, as they read in the middle of a sentence. -->
+    <string name="site_portal">cổng thông tin IU</string>
+    <string name="site_edux">EduX</string>
+    <string name="site_lms">LMS</string>
+    <string name="site_elearning">E-Learning</string>
+
+    <!-- EduX. -->
+    <string name="edux_error_status">Lỗi EduX %d</string>
+    <string name="edux_error_empty">EduX không gửi lại gì</string>
+    <string name="edux_error_sign_in">EduX không cho bạn đăng nhập</string>
+    <string name="edux_error_no_lesson_session">EduX không bắt đầu được phiên học</string>
+    <string name="edux_error_no_chat">EduX không tạo được cuộc trò chuyện</string>
+    <string name="edux_error_no_questions">EduX không tạo được câu hỏi nào</string>
+
+    <!-- E-Learning. -->
+    <string name="elearning_error_status">Lỗi E-Learning %d</string>
+    <string name="elearning_error_empty">E-Learning không gửi lại gì</string>
+    <string name="elearning_error_unreadable">E-Learning gửi về dữ liệu mà ứng dụng không đọc được</string>
+    <string name="elearning_error_session_ended">Phiên đăng nhập E-Learning của bạn đã hết</string>
+    <string name="elearning_error_signed_in_elsewhere">Bạn đã đăng nhập E-Learning ở nơi khác</string>
+    <string name="elearning_error_forbidden">E-Learning không cho bạn mở mục này</string>
+    <string name="elearning_error_gone">Mục này không còn trên E-Learning</string>
+    <string name="elearning_error_microsoft">Microsoft không cho bạn đăng nhập E-Learning</string>
+    <string name="elearning_error_no_token">Microsoft không gửi mã đăng nhập</string>
+    <string name="elearning_error_bad_file_address">Địa chỉ tệp không hợp lệ</string>
+    <string name="elearning_error_file_status">E-Learning không gửi tệp (lỗi %d)</string>
+    <string name="elearning_progress">Đã học %d%%</string>
+    <string name="elearning_course_locked">Khóa học này đang bị khóa</string>
+    <string name="elearning_done">Đã xong</string>
+    <string name="elearning_watched">Đã xem %d%%</string>
+    <string name="elearning_not_started">Chưa bắt đầu</string>
+    <string name="elearning_score">Điểm %1$s/%2$s</string>
+    <string name="elearning_score_hidden">Đã nộp, chưa có điểm</string>
+    <string name="elearning_grading">Đã nộp, đang chờ chấm</string>
+    <string name="elearning_rejected">Bài nộp bị từ chối</string>
+    <string name="elearning_not_submitted">Chưa nộp</string>
+    <string name="elearning_opens">Mở từ %s</string>
+    <string name="elearning_overdue">Quá hạn</string>
+    <string name="elearning_lock_prerequisites">Hãy hoàn thành %s trước</string>
+    <string name="elearning_lock_sequence">Hãy hoàn thành mục trước đó trước</string>
+    <string name="elearning_not_open">Chưa mở</string>
+    <string name="elearning_closed_at">Đã đóng %s</string>
+    <string name="elearning_closed">Đã đóng</string>
+    <string name="elearning_leave_quiz_title">Rời bài kiểm tra này?</string>
+    <string name="elearning_stay">Ở lại</string>
+    <string name="elearning_leave_submits">Nếu bạn đã bắt đầu, rời đi sẽ nộp bài với những câu trả lời hiện có.</string>
+    <string name="elearning_leave_timer_runs">Nếu bạn đã bắt đầu, đồng hồ vẫn chạy trong lúc bạn rời đi.</string>
+    <string name="elearning_leave_timer_stops">Nếu bạn đã bắt đầu, đồng hồ sẽ dừng cho đến khi bạn quay lại.</string>
+    <string name="elearning_open_website">Mở trên trang web</string>
+    <string name="elearning_no_answer">E-Learning không phản hồi</string>
+    <string name="elearning_lecture_not_open">Bài giảng này chưa mở cho bạn.</string>
+    <string name="elearning_lecture_no_slides">Bài giảng này chưa có slide.</string>
+    <string name="elearning_lecture_finished">Đã học xong bài giảng</string>
+    <string name="elearning_progress_failed">Không lưu được tiến độ học: %s</string>
+    <string name="elearning_finish_failed">Không lưu được việc bạn đã học xong bài giảng: %s</string>
+    <string name="elearning_material_not_open">Mục này chưa mở cho bạn.</string>
+    <string name="elearning_material_empty">Ở đây không có gì ứng dụng hiển thị được.</string>
+    <string name="elearning_embed_pdf">PDF</string>
+    <string name="elearning_embed_pdf_hint">Mở trong trình xem PDF</string>
+    <string name="elearning_embed_image">Hình ảnh</string>
+    <string name="elearning_embed_page">Trang nhúng</string>
+
+    <!-- LMS. -->
+    <string name="lms_error_status">Lỗi LMS %d</string>
+    <string name="lms_error_unreadable">LMS gửi về dữ liệu mà ứng dụng không đọc được</string>
+    <string name="lms_error_session_ended">Phiên đăng nhập LMS của bạn đã hết</string>
+    <string name="lms_error_forbidden">LMS không cho sinh viên xem mục này</string>
+    <string name="lms_error_gone">Mục này không còn trên LMS</string>
+    <string name="lms_error_file_locked">Tệp này đang bị khóa</string>
+    <string name="lms_error_file_status">LMS không gửi tệp (lỗi %d)</string>
+    <string name="lms_status_excused">Được miễn</string>
+    <string name="lms_status_graded">Đã chấm: %s</string>
+    <string name="lms_status_missing">Chưa nộp</string>
+    <string name="lms_status_late">Nộp muộn</string>
+    <string name="lms_status_submitted">Đã nộp</string>
+    <string name="lms_section_missing">Chưa nộp</string>
+    <string name="lms_section_upcoming">Sắp tới</string>
+    <string name="lms_section_undated">Không có hạn nộp</string>
+    <string name="lms_section_past">Đã qua</string>
+    <string name="lms_type_upload">Tải tệp lên</string>
+    <string name="lms_type_text">Nhập văn bản</string>
+    <string name="lms_type_url">Đường dẫn trang web</string>
+    <string name="lms_type_quiz">Bài kiểm tra</string>
+    <string name="lms_type_discussion">Thảo luận</string>
+    <string name="lms_type_media">Ghi âm, ghi hình</string>
+    <string name="lms_type_annotation">Chú thích</string>
+    <string name="lms_type_tool">Công cụ bên ngoài</string>
+    <string name="lms_type_paper">Nộp giấy</string>
+    <string name="lms_type_none">Không cần nộp</string>
+    <string name="lms_due">Hạn nộp: %s</string>
+    <string name="lms_turned_in">Đã nộp: %s</string>
+    <string name="lms_points">%s điểm</string>
+    <string name="lms_points_short">%s điểm</string>
+    <string name="lms_untitled">Không có tiêu đề</string>
+    <string name="lms_untitled_assignment">Bài tập không có tiêu đề</string>
+    <string name="lms_locked">Đã khóa</string>
+    <string name="lms_module_locked">%s (đã khóa)</string>
+    <string name="lms_module_empty">Mô-đun này chưa có nội dung.</string>
+    <string name="lms_opens_in_browser">Mở trong trình duyệt</string>
+    <string name="lms_open_in_browser">Mở trong trình duyệt</string>
+    <string name="lms_open_on_lms">Mở trên LMS</string>
+    <string name="lms_submit_on_lms">Nộp bài trên LMS</string>
+    <string name="lms_assignment_no_description">Bài tập này không có mô tả.</string>
+    <string name="lms_assignment_locked">Bài tập này đang bị khóa</string>
+    <string name="lms_page_locked">Trang này đang bị khóa</string>
+    <string name="lms_page_empty">Trang này trống.</string>
+
+    <!-- IU portal. -->
+    <string name="portal_offline">Không kết nối được với cổng thông tin. Hãy kiểm tra kết nối mạng rồi thử lại.</string>
+    <string name="portal_rejected_sign_in">Cổng thông tin từ chối lần đăng nhập này. Hãy thử lại, hoặc đăng xuất rồi đăng nhập lại.</string>
+    <string name="portal_error_unexpected">Cổng thông tin trả lời không như mong đợi.</string>
+    <string name="portal_error_rejected">Cổng thông tin từ chối yêu cầu.</string>
+    <string name="portal_error_unreadable">Không đọc được phản hồi của cổng thông tin.</string>
+
+    <!-- Schedule. -->
+    <string name="schedule_checked_in">Đã điểm danh.</string>
+    <string name="schedule_no_class">Hiện không có lớp nào.</string>
+    <string name="schedule_no_class_next">Hiện không có lớp nào. Tiếp theo: %1$s lúc %2$s.</string>
+    <string name="schedule_title">Lịch học</string>
+    <string name="schedule_today">Hôm nay</string>
+    <string name="schedule_previous_week">Tuần trước</string>
+    <string name="schedule_next_week">Tuần sau</string>
+    <string name="schedule_week">%1$s – %2$s, %3$d</string>
+    <string name="schedule_no_classes">Ngày này không có lớp.</string>
+    <string name="schedule_room">Phòng %s</string>
+    <string name="schedule_periods">Tiết %1$s–%2$s</string>
+    <string name="schedule_exam">Buổi thi</string>
+    <string name="schedule_no_check_in_for_exams">Không điểm danh được cho buổi thi.</string>
+    <string name="schedule_keyword">Từ khóa điểm danh</string>
+    <string name="schedule_ip">IP giảng viên sẽ thấy: %s</string>
+    <string name="schedule_ip_looking_up">IP giảng viên sẽ thấy: đang tìm…</string>
+    <string name="schedule_ip_unknown">IP giảng viên sẽ thấy: không rõ</string>
+    <string name="schedule_check_in">Điểm danh</string>
+
+    <!-- Grades. -->
+    <string name="grades_no_program">Cổng thông tin không có chương trình đào tạo nào cho tài khoản này.</string>
+    <string name="grades_title">Điểm</string>
+    <string name="grades_none">Chưa có điểm.</string>
+    <string name="grades_change_program">Đổi chương trình đào tạo</string>
+    <string name="grades_selected">Đã chọn</string>
+    <string name="grades_new">Điểm mới</string>
+    <string name="grades_owed">Học phần còn nợ</string>
+    <string name="grades_cumulative_gpa">Điểm TB tích lũy</string>
+    <string name="grades_average">Điểm trung bình</string>
+    <string name="grades_credits_earned_of">Đã tích lũy %1$s/%2$s tín chỉ</string>
+    <string name="grades_credits_earned">Đã tích lũy %s tín chỉ</string>
+    <string name="grades_credits_taken">Đã học %s</string>
+    <string name="grades_credits">%s tín chỉ</string>
+    <string name="grades_semester">Học kỳ %s</string>
+    <string name="grades_term_average">Trung bình %s / 4</string>
+    <string name="grades_score">Điểm %s</string>
+    <string name="grades_attempt">Lần học %1$s, lần thi %2$s</string>
+    <string name="grades_attempt_heading">Lần học %1$s · lần thi %2$s</string>
+    <string name="grades_no_component_scores">Chưa có điểm thành phần.</string>
+
+    <!-- Tabs. -->
+    <string name="tab_schedule">Lịch học</string>
+    <string name="tab_grades">Điểm</string>
+    <string name="tab_courses">Môn học</string>
+    <plurals name="tab_missing">
+        <item quantity="other">%d bài chưa nộp</item>
+    </plurals>
+
+    <!-- Courses. -->
+    <string name="courses_title">Môn học của bạn</string>
+    <string name="courses_choose_title">Chọn môn học để hiện</string>
+    <string name="courses_hide">Ẩn môn học</string>
+    <string name="courses_not_signed_in">Chưa đăng nhập %s</string>
+    <string name="courses_sign_in">Đăng nhập</string>
+    <string name="courses_missing">Chưa nộp</string>
+    <string name="courses_missing_count">Chưa nộp (%d)</string>
+    <string name="courses_nothing_missing">Không thiếu bài nào</string>
+    <string name="courses_nothing_missing_detail">Mọi bài đã đến hạn đều đã được nộp.</string>
+    <string name="courses_subjects">Môn học</string>
+    <string name="courses_no_subjects">Bạn chưa có môn học nào trên EduX, LMS hay E-Learning.</string>
+    <string name="courses_all_hidden">Bạn đã ẩn tất cả môn học.</string>
+    <plurals name="courses_hidden_count">
+        <item quantity="other">%d môn học đã ẩn</item>
+    </plurals>
+
+    <!-- A subject. -->
+    <string name="subject_tab_lessons">Bài học</string>
+    <string name="subject_tab_elearning">E-Learning</string>
+    <string name="subject_tab_material">Tài liệu</string>
+    <string name="subject_tab_assignments">Bài tập</string>
+    <string name="subject_nothing">%s chưa có gì trên EduX, LMS hay E-Learning.</string>
+    <string name="subject_no_tutors">Chưa có gia sư AI nào trên EduX.</string>
+    <string name="subject_no_elearning">Chưa có gì trên E-Learning.</string>
+    <string name="subject_no_material">Chưa có tài liệu nào trên LMS.</string>
+    <string name="subject_no_assignments">Chưa có bài tập nào trên LMS.</string>
+
+    <!-- Signing in. -->
+    <string name="signin_title">Đăng nhập bằng tài khoản trường</string>
+    <string name="signin_progress">Đang đăng nhập %s…</string>
+    <string name="signin_failed">Không đăng nhập được %1$s: %2$s</string>
+    <string name="signin_dropped">%s đã đăng xuất bạn ngay sau khi đăng nhập.</string>
+    <string name="signin_again">Đăng nhập lại</string>
+    <string name="signin_not_now">Để sau</string>
+    <string name="signin_state_mismatch">Phản hồi của Microsoft không khớp với lần đăng nhập này.</string>
+    <string name="signin_no_code">Microsoft không gửi mã đăng nhập.</string>
+
+    <!-- EduX tutor chat. -->
+    <string name="chat_ask">Hỏi gia sư</string>
+    <string name="chat_send">Gửi</string>
+    <string name="chat_stop">Dừng</string>
+    <string name="chat_get_answer">Nhận câu trả lời của gia sư</string>
+    <string name="chat_error_open">Không mở được cuộc trò chuyện này</string>
+    <string name="chat_error_unreachable">Không kết nối được với gia sư</string>
+    <string name="chat_error_live">Không kết nối được với trò chuyện trực tiếp</string>
+    <string name="chat_error_no_answer">Gia sư không trả lời được</string>
+    <string name="audio_failed">Không phát được âm thanh</string>
+
+    <!-- EduX tutors and their lessons. -->
+    <string name="tutors_other">Khác</string>
+    <string name="tutors_finished">Đã hoàn thành</string>
+    <plurals name="tutors_progress">
+        <item quantity="other">%1$d/%2$d slide</item>
+    </plurals>
+    <string name="lessons_none">Gia sư này chưa có bài học nào.</string>
+    <string name="lessons_only_test">Gia sư này có bài kiểm tra nhưng chưa có slide.</string>
+    <string name="lessons_test">Bài kiểm tra</string>
+    <string name="lessons_test_detail">Bài kiểm tra có giờ, tạo từ các slide này</string>
+    <string name="lessons_slide">Slide %s</string>
+    <string name="lessons_untitled">Không có tiêu đề</string>
+    <string name="lessons_video">Video</string>
+    <plurals name="lessons_right_to_pass">
+        <item quantity="other">Cần %d câu đúng để qua</item>
+    </plurals>
+    <string name="lessons_completed">Đã hoàn thành bài học</string>
+    <string name="lessons_continue">Học tiếp (slide %1$d/%2$d)</string>
+    <string name="slides_position">%1$d/%2$d · %3$s</string>
+    <string name="slides_none">Gia sư này chưa có slide nào.</string>
+    <string name="slides_passed">Đã qua</string>
+    <plurals name="slides_progress_to_pass">
+        <item quantity="other">Đã đúng %1$d/%2$d câu cần để qua</item>
+    </plurals>
+    <string name="slides_has_questions">Có câu hỏi</string>
+    <string name="slides_no_content">Slide này chưa có nội dung.</string>
+    <string name="slides_notes">Ghi chú bài học</string>
+    <string name="slides_show_notes">Hiện ghi chú</string>
+    <string name="slides_hide_notes">Ẩn ghi chú</string>
+    <string name="slides_listen">Nghe</string>
+    <string name="slides_listen_question">Nghe câu hỏi</string>
+    <string name="slides_question">Câu hỏi</string>
+    <string name="slides_question_progress">Đúng %1$d/%2$d để qua</string>
+    <string name="slides_check">Kiểm tra</string>
+    <string name="slides_next_slide">Slide tiếp theo</string>
+    <string name="slides_next_question">Câu hỏi tiếp theo</string>
+    <string name="slides_another_question">Thử câu hỏi khác</string>
+    <string name="slides_correct_answer">Đáp án đúng</string>
+    <string name="slides_correct">Chính xác</string>
+    <string name="slides_not_quite">Chưa đúng</string>
+    <string name="slides_correct_answer_was">Đáp án đúng: %s.</string>
+    <string name="slides_you_passed">Bạn đã qua slide này.</string>
+    <string name="slides_video">Video bài học</string>
+    <string name="slides_video_no_link">Video này chưa có liên kết.</string>
+    <string name="slides_watch_video">Xem video</string>
+
+    <!-- EduX lesson test. -->
+    <string name="exam_no_pasting">Bài kiểm tra này không cho dán</string>
+    <string name="exam_submit_failed">Không nộp được: %s</string>
+    <string name="exam_no_session">Bài kiểm tra không có phiên làm bài</string>
+    <string name="exam_passage_unsupported">Loại tệp của bài đọc này chỉ mở được trên trang web.</string>
+    <string name="exam_passage_failed">Không mở được bài đọc</string>
+    <string name="exam_passage_empty">Tệp bài đọc trống</string>
+    <string name="exam_leave_title">Rời bài kiểm tra?</string>
+    <string name="exam_leave_message">Câu trả lời chỉ được giữ trên màn hình này, nên rời đi sẽ mất hết. Bài chưa được nộp, nên không tính một lượt làm bài.</string>
+    <string name="exam_leave">Rời đi</string>
+    <string name="exam_keep_going">Làm tiếp</string>
+    <string name="exam_answered">Đã trả lời %1$d/%2$d</string>
+    <string name="exam_generating">Đang tạo bài kiểm tra…</string>
+    <string name="exam_grading">Đang chấm… bài tự luận có thể mất một phút</string>
+    <string name="exam_deadline">Hạn chót: %s</string>
+    <string name="exam_attempts_used">Đã dùng %1$d/%2$d lượt</string>
+    <string name="exam_intro">Đề mới được tạo khi bạn bắt đầu và đồng hồ chạy ngay. Trả lời hết các câu để nộp bài; nếu hết giờ, những câu đã trả lời sẽ được nộp. Chỉ khi nộp bài mới tính một lượt.</string>
+    <string name="exam_not_available">Chưa mở</string>
+    <string name="exam_no_attempts">Đã hết lượt</string>
+    <string name="exam_start_test">Bắt đầu làm bài</string>
+    <string name="exam_start_title">Bắt đầu làm bài ngay?</string>
+    <plurals name="exam_start_message">
+        <item quantity="other">Đồng hồ chạy ngay lập tức. Nộp bài, kể cả tự động nộp khi hết giờ, sẽ dùng một trong %d lượt còn lại của bạn.</item>
+    </plurals>
+    <string name="exam_start">Bắt đầu</string>
+    <string name="exam_not_yet">Chưa</string>
+    <string name="exam_questions">Câu hỏi</string>
+    <string name="exam_passage">Bài đọc</string>
+    <string name="exam_submit">Nộp bài</string>
+    <plurals name="exam_left">
+        <item quantity="other">Còn %d câu chưa trả lời</item>
+    </plurals>
+    <string name="exam_question_heading">Câu %1$d · %2$s</string>
+    <string name="exam_question">Câu %d</string>
+    <string name="exam_type_choice">Trắc nghiệm</string>
+    <string name="exam_type_blank">Điền vào chỗ trống</string>
+    <string name="exam_type_essay">Tự luận</string>
+    <string name="exam_type_true_false">Đúng hay sai</string>
+    <string name="exam_your_answer">Câu trả lời của bạn</string>
+    <string name="exam_write_answer">Viết câu trả lời</string>
+    <string name="exam_your_score">Điểm của bạn</string>
+    <string name="exam_took">Thời gian làm bài: %s</string>
+    <string name="exam_strengths">Những gì bạn đã nắm vững</string>
+    <string name="exam_gaps">Những gì cần ôn lại</string>
+    <string name="exam_recommendations">Gợi ý</string>
+    <string name="exam_by_question">Từng câu một</string>
+    <string name="exam_right">Đúng</string>
+    <string name="exam_wrong">Sai</string>
+    <string name="exam_back_to_lesson">Quay lại bài học</string>
+
+    <!-- Dates, for when something is due or was turned in. -->
+    <string name="date_today_at">hôm nay, %s</string>
+    <string name="date_tomorrow_at">ngày mai, %s</string>
+    <string name="date_yesterday_at">hôm qua, %s</string>
+    <string name="date_at">%1$s, %2$s</string>
+
+    <!-- Home-screen widget. -->
+    <string name="widget_description">Điểm danh cho lớp đang diễn ra</string>
+    <string name="widget_label">Điểm danh</string>
+    <string name="widget_title">Điểm danh lớp của bạn</string>
+    <string name="widget_action">Nhập từ khóa</string>
+    <string name="widget_app">Điểm danh CMC</string>
+    <string name="widget_sign_in_prompt">Đăng nhập để điểm danh</string>
+    <string name="widget_sign_in">Đăng nhập</string>
+    <string name="widget_now">Đang học</string>
+    <string name="widget_next">Tiếp theo</string>
+    <string name="widget_not_loaded">Chưa tải lịch học</string>
+    <string name="widget_no_more_classes">Hôm nay không còn lớp nào</string>
+    <string name="widget_open">Mở</string>
+    <string name="widget_open_schedule">Mở lịch học</string>
+
+</resources>

@@ -15,9 +15,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.lms.LmsContainer
 import com.ernestnguyen.cmcu.lms.data.LmsLink
 import com.ernestnguyen.cmcu.lms.data.LmsRepository
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.noAppFor
+import com.ernestnguyen.cmcu.ui.common.resolve
+import com.ernestnguyen.cmcu.ui.common.userText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -41,7 +46,7 @@ class LmsOpener(
     fun open(link: LmsLink, title: String = "") {
         when (link) {
             is LmsLink.File -> download(link.fileId)
-            is LmsLink.External -> view(Intent(Intent.ACTION_VIEW, link.url.toUri()), "No app on this phone opens this link")
+            is LmsLink.External -> view(Intent(Intent.ACTION_VIEW, link.url.toUri()), UiText(R.string.common_no_app_for_link))
             else -> navigate(link, title)
         }
     }
@@ -56,16 +61,16 @@ class LmsOpener(
                 val intent = Intent(Intent.ACTION_VIEW)
                     .setDataAndType(uri, download.mimeType)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                view(intent, "No app on this phone opens ${download.file.extension.uppercase().ifEmpty { "this kind of" }} files")
+                view(intent, noAppFor(download.file.extension))
             } catch (e: IOException) {
-                tell(e.message ?: "Couldn't download the file")
+                tell(e.userText(UiText(R.string.common_download_failed)))
             } finally {
                 downloading = downloading - fileId
             }
         }
     }
 
-    private fun view(intent: Intent, noApp: String) {
+    private fun view(intent: Intent, noApp: UiText) {
         try {
             context.startActivity(intent)
         } catch (e: ActivityNotFoundException) {
@@ -73,8 +78,8 @@ class LmsOpener(
         }
     }
 
-    private fun tell(message: String) {
-        scope.launch { snackbar.showSnackbar(message) }
+    private fun tell(message: UiText) {
+        scope.launch { snackbar.showSnackbar(message.resolve(context)) }
     }
 }
 

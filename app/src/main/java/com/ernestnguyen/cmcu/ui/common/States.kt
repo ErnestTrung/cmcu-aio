@@ -12,11 +12,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.ernestnguyen.cmcu.R
 
 /** What a list screen is showing: the rows, plus whether they're loading or failed to. */
-data class Loadable<T>(val items: List<T> = emptyList(), val loading: Boolean = true, val error: String? = null)
+data class Loadable<T>(val items: List<T> = emptyList(), val loading: Boolean = true, val error: UiText? = null)
 
 @Composable
 fun Centered(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -33,7 +35,7 @@ fun MessageState(message: String, modifier: Modifier = Modifier, onRetry: (() ->
     Centered(modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-            if (onRetry != null) TextButton(onClick = onRetry) { Text("Try again") }
+            if (onRetry != null) TextButton(onClick = onRetry) { Text(stringResource(R.string.common_try_again)) }
         }
     }
 }

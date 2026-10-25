@@ -9,6 +9,7 @@ import com.ernestnguyen.cmcu.edux.data.slide.SlideGrade
 import com.ernestnguyen.cmcu.edux.data.slide.SlideQuestion
 import com.ernestnguyen.cmcu.edux.data.slide.SlideQuestionAudio
 import com.ernestnguyen.cmcu.edux.data.userMessage
+import com.ernestnguyen.cmcu.ui.common.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -18,7 +19,7 @@ import java.io.IOException
 sealed interface SlideState {
     data object Loading : SlideState
     data class Loaded(val content: SlideContent) : SlideState
-    data class Failed(val reason: String) : SlideState
+    data class Failed(val reason: UiText) : SlideState
 }
 
 /** The per-slide quiz: the question on screen, the student's pick and the server's verdict. */
@@ -28,7 +29,7 @@ sealed interface QuestionState {
     /** The slide has no questions, or the server has none left to give. */
     data object None : QuestionState
 
-    data class Failed(val reason: String) : QuestionState
+    data class Failed(val reason: UiText) : QuestionState
 
     data class Loaded(
         val question: SlideQuestion,
@@ -39,7 +40,7 @@ sealed interface QuestionState {
         val audio: SlideQuestionAudio = SlideQuestionAudio(null, emptyMap()),
         val checking: Boolean = false,
         /** A failure from checking or fetching the next question, shown above the choices. */
-        val notice: String? = null,
+        val notice: UiText? = null,
     ) : QuestionState {
         val answered: Boolean get() = grade != null
         val correctCount: Int get() = grade?.currentQuestions ?: question.correctCount
@@ -51,7 +52,7 @@ sealed interface QuestionState {
 data class SlidesUiState(
     val documents: List<LessonDocument> = emptyList(),
     val loading: Boolean = true,
-    val error: String? = null,
+    val error: UiText? = null,
     val slides: Map<String, SlideState> = emptyMap(),
     val questions: Map<String, QuestionState> = emptyMap(),
 )

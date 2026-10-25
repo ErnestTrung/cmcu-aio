@@ -43,10 +43,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.chat.ChatMessage
 import com.ernestnguyen.cmcu.edux.data.chat.tutorText
@@ -54,6 +57,7 @@ import com.ernestnguyen.cmcu.edux.ui.ChatRoute
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.edux.ui.common.Markdown
 import com.ernestnguyen.cmcu.ui.common.MessageState
+import com.ernestnguyen.cmcu.ui.common.resolve
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,13 +65,14 @@ fun ChatScreen(app: EduxContainer, route: ChatRoute, onBack: () -> Unit) {
     val vm = viewModel { ChatViewModel(app, route) }
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
     val listState = rememberLazyListState()
 
     // Errors after the chat opened go to a snackbar; before that they fill the screen.
     LaunchedEffect(state.error, state.messages.isEmpty()) {
         val error = state.error
         if (error != null && !(state.messages.isEmpty() && !state.loading)) {
-            snackbar.showSnackbar(error)
+            snackbar.showSnackbar(error.resolve(context))
             vm.dismissError()
         }
     }
@@ -82,7 +87,7 @@ fun ChatScreen(app: EduxContainer, route: ChatRoute, onBack: () -> Unit) {
             TopAppBar(
                 title = { Text(route.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
                 },
             )
         },
@@ -99,7 +104,7 @@ fun ChatScreen(app: EduxContainer, route: ChatRoute, onBack: () -> Unit) {
         val modifier = Modifier.padding(padding)
         when {
             state.loading -> LoadingState(modifier)
-            state.messages.isEmpty() && state.error != null -> MessageState(state.error!!, modifier, onRetry = vm::open)
+            state.messages.isEmpty() && state.error != null -> MessageState(state.error!!.resolve(), modifier, onRetry = vm::open)
             else -> LazyColumn(
                 modifier.fillMaxSize(),
                 state = listState,
@@ -111,7 +116,7 @@ fun ChatScreen(app: EduxContainer, route: ChatRoute, onBack: () -> Unit) {
                     item(key = "retry") {
                         AssistChip(
                             onClick = vm::retry,
-                            label = { Text("Get the tutor's answer") },
+                            label = { Text(stringResource(R.string.chat_get_answer)) },
                             leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
                         )
                     }
@@ -158,13 +163,13 @@ private fun Composer(enabled: Boolean, generating: Boolean, onSend: (String) -> 
             OutlinedTextField(
                 value = draft,
                 onValueChange = { draft = it },
-                placeholder = { Text("Ask the tutor") },
+                placeholder = { Text(stringResource(R.string.chat_ask)) },
                 enabled = enabled,
                 maxLines = 5,
                 modifier = Modifier.weight(1f),
             )
             if (generating) {
-                IconButton(onClick = onStop) { Icon(Icons.Filled.Stop, contentDescription = "Stop") }
+                IconButton(onClick = onStop) { Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.chat_stop)) }
             } else {
                 IconButton(
                     onClick = {
@@ -173,7 +178,7 @@ private fun Composer(enabled: Boolean, generating: Boolean, onSend: (String) -> 
                     },
                     enabled = enabled && draft.isNotBlank(),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.chat_send))
                 }
             }
         }

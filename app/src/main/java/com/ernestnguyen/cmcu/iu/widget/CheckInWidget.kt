@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.StringRes
 import com.ernestnguyen.cmcu.MainActivity
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.iu.portal.EARLY_CHECK_IN_MINUTES
@@ -62,13 +63,14 @@ class CheckInWidget : AppWidgetProvider() {
         ): RemoteViews {
             val current = entries?.let { currentClass(it, now) }
             val next = entries?.let { nextClass(it, now) }
+            fun text(@StringRes id: Int) = context.getString(id)
             val content = when {
-                !signedIn -> Content("CMC Check-in", "Sign in to check in", null, "Sign in", checkIn = false)
-                current != null -> Content("Now", current.subject, detail(current), "Enter keyword", checkIn = true)
+                !signedIn -> Content(text(R.string.widget_app), text(R.string.widget_sign_in_prompt), null, text(R.string.widget_sign_in), checkIn = false)
+                current != null -> Content(text(R.string.widget_now), current.subject, detail(current), text(R.string.widget_action), checkIn = true)
                 // Nothing stored for this week yet: let the app load it and decide.
-                entries == null -> Content("Attendance", "Schedule not loaded yet", null, "Open", checkIn = true)
-                next != null -> Content("Next", next.subject, detail(next), "Open schedule", checkIn = false)
-                else -> Content("Attendance", "No more classes today", null, "Open schedule", checkIn = false)
+                entries == null -> Content(text(R.string.widget_label), text(R.string.widget_not_loaded), null, text(R.string.widget_open), checkIn = true)
+                next != null -> Content(text(R.string.widget_next), next.subject, detail(next), text(R.string.widget_open_schedule), checkIn = false)
+                else -> Content(text(R.string.widget_label), text(R.string.widget_no_more_classes), null, text(R.string.widget_open_schedule), checkIn = false)
             }
 
             val intent = Intent(context, MainActivity::class.java)

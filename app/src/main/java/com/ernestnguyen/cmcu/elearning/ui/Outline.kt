@@ -27,8 +27,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.elearning.ElearningContainer
 import com.ernestnguyen.cmcu.elearning.data.ItemKind
 import com.ernestnguyen.cmcu.elearning.data.ItemStatus
@@ -45,6 +47,9 @@ import com.ernestnguyen.cmcu.lms.data.dateTimeLabel
 import com.ernestnguyen.cmcu.lms.data.points
 import com.ernestnguyen.cmcu.lms.ui.SectionHeader
 import com.ernestnguyen.cmcu.ui.common.ListViewModel
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.appLocale
+import com.ernestnguyen.cmcu.ui.common.resolve
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -54,7 +59,7 @@ import java.util.Locale
 import kotlin.math.roundToLong
 
 /** The outline of every E-Learning course a subject has (normally one). */
-class OutlineViewModel(app: ElearningContainer, private val courseCodes: List<String>) : ListViewModel<CourseDetail>("E-Learning") {
+class OutlineViewModel(app: ElearningContainer, private val courseCodes: List<String>) : ListViewModel<CourseDetail>(R.string.site_elearning) {
     private val repo = app.repository
 
     override suspend fun fetch() = coroutineScope { courseCodes.map { async { repo.course(it) } }.awaitAll() }
@@ -70,7 +75,7 @@ fun LazyListScope.outlineRows(
     email: String?,
     now: Instant,
     onOpen: (CourseDetail, Lesson, LessonItem) -> Unit,
-    onLocked: (String) -> Unit,
+    onLocked: (UiText) -> Unit,
 ) {
     val zone = ZoneId.systemDefault()
     for (course in courses) {
@@ -87,14 +92,15 @@ fun LazyListScope.outlineRows(
                 items(items, key = { "item:${course.id}:${it.itemId}" }) { item ->
                     val lock = if (course.isLocked) null else course.lock(section, item, email, now, zone)
                     val status = itemStatus(section, item, email, now, zone)
+                    val locale = appLocale()
                     val lockReason = when {
-                        course.isLocked -> "This course is locked"
-                        lock != null -> lockLabel(lock, now, zone)
+                        course.isLocked -> UiText(R.string.elearning_course_locked)
+                        lock != null -> lockLabel(lock, now, zone, locale)
                         else -> null
                     }
                     ItemRow(
                         item,
-                        status = lockReason ?: status?.let { statusLabel(it, now, zone) },
+                        status = (lockReason ?: status?.let { statusLabel(it, now, zone, locale) })?.resolve(),
                         locked = lockReason != null,
                         onClick = { if (lockReason != null) onLocked(lockReason) else onOpen(course, lesson, item) },
                     )
@@ -111,7 +117,7 @@ private fun CourseProgress(course: CourseDetail, showTitle: Boolean) {
         if (showTitle) Text(course.title, style = MaterialTheme.typography.titleMedium)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LinearProgressIndicator(progress = { (percent / 100).toFloat() }, Modifier.weight(1f))
-            Text("${percent.toInt()}% done", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.elearning_progress, percent.toInt()), style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -134,8 +140,10 @@ private fun ItemRow(item: LessonItem, status: String?, locked: Boolean, onClick:
         headlineContent = { Text(item.title.tidyTitle(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = status?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
         trailingContent = when {
-            locked -> ({ Icon(Icons.Filled.Lock, contentDescription = "Locked") })
-            done && item.hasGrading -> ({ Icon(Icons.Filled.CheckCircle, contentDescription = "Done", tint = MaterialTheme.colorScheme.primary) })
+            locked -> ({ Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.lms_locked)) })
+            done && item.hasGrading -> ({
+                Icon(Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.elearning_done), tint = MaterialTheme.colorScheme.primary)
+            })
             else -> null
         },
         modifier = Modifier.clickable(onClick = onClick),
@@ -152,27 +160,27 @@ private fun itemIcon(kind: ItemKind): ImageVector = when (kind) {
     else -> Icons.Filled.Description
 }
 
-private fun statusLabel(status: ItemStatus, now: Instant, zone: ZoneId): String = when (status) {
-    ItemStatus.Completed -> "Done"
-    is ItemStatus.InProgress -> "${status.percent}% watched"
-    ItemStatus.NotStarted -> "Not started"
-    is ItemStatus.Scored -> "Score ${status.score.rounded()}/${status.outOf.rounded()}"
-    ItemStatus.ScoreHidden -> "Submitted, score not out yet"
-    ItemStatus.Grading -> "Submitted, waiting to be marked"
-    ItemStatus.Rejected -> "Submission rejected"
-    is ItemStatus.NotSubmitted -> status.due?.let { "Due ${label(it, now, zone)}" } ?: "Not submitted"
-    is ItemStatus.Opens -> "Opens ${label(status.at, now, zone)}"
-    ItemStatus.Overdue -> "Overdue"
+private fun statusLabel(status: ItemStatus, now: Instant, zone: ZoneId, locale: Locale): UiText = when (status) {
+    ItemStatus.Completed -> UiText(R.string.elearning_done)
+    is ItemStatus.InProgress -> UiText(R.string.elearning_watched, status.percent)
+    ItemStatus.NotStarted -> UiText(R.string.elearning_not_started)
+    is ItemStatus.Scored -> UiText(R.string.elearning_score, status.score.rounded(), status.outOf.rounded())
+    ItemStatus.ScoreHidden -> UiText(R.string.elearning_score_hidden)
+    ItemStatus.Grading -> UiText(R.string.elearning_grading)
+    ItemStatus.Rejected -> UiText(R.string.elearning_rejected)
+    is ItemStatus.NotSubmitted -> status.due?.let { UiText(R.string.lms_due, dateTimeLabel(it, now, zone, locale)) } ?: UiText(R.string.elearning_not_submitted)
+    is ItemStatus.Opens -> UiText(R.string.elearning_opens, dateTimeLabel(status.at, now, zone, locale))
+    ItemStatus.Overdue -> UiText(R.string.elearning_overdue)
 }
 
-private fun lockLabel(lock: Lock, now: Instant, zone: ZoneId): String = when (lock) {
-    is Lock.Prerequisites -> "Finish ${lock.sections.joinToString(", ")} first"
-    Lock.Sequence -> "Finish the one before it first"
-    is Lock.NotYetOpen -> lock.opens?.takeIf { it.isRealDate(zone) }?.let { "Opens ${label(it, now, zone)}" } ?: "Not open yet"
-    is Lock.Closed -> lock.closed?.takeIf { it.isRealDate(zone) }?.let { "Closed ${label(it, now, zone)}" } ?: "Closed"
+private fun lockLabel(lock: Lock, now: Instant, zone: ZoneId, locale: Locale): UiText = when (lock) {
+    is Lock.Prerequisites -> UiText(R.string.elearning_lock_prerequisites, lock.sections.joinToString(", "))
+    Lock.Sequence -> UiText(R.string.elearning_lock_sequence)
+    is Lock.NotYetOpen -> lock.opens?.takeIf { it.isRealDate(zone) }?.let { UiText(R.string.elearning_opens, dateTimeLabel(it, now, zone, locale)) }
+        ?: UiText(R.string.elearning_not_open)
+    is Lock.Closed -> lock.closed?.takeIf { it.isRealDate(zone) }?.let { UiText(R.string.elearning_closed_at, dateTimeLabel(it, now, zone, locale)) }
+        ?: UiText(R.string.elearning_closed)
 }
-
-private fun label(at: Instant, now: Instant, zone: ZoneId) = dateTimeLabel(at, now, zone, Locale.getDefault())
 
 /** Scores come out of the API as 9.200000000000003; the website rounds them to two places. */
 private fun Double.rounded(): String = ((this * 100).roundToLong() / 100.0).points()

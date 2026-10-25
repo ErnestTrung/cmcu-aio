@@ -41,7 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -54,6 +56,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.elearning.ElearningContainer
 import com.ernestnguyen.cmcu.elearning.data.Activity
 import com.ernestnguyen.cmcu.elearning.data.LectureReport
@@ -62,6 +65,10 @@ import com.ernestnguyen.cmcu.elearning.data.lecturePlayerUrl
 import com.ernestnguyen.cmcu.elearning.data.net.ElearningJson
 import com.ernestnguyen.cmcu.elearning.data.net.SITE_URL
 import com.ernestnguyen.cmcu.ui.common.Centered
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.resolve
+import com.ernestnguyen.cmcu.ui.common.unreachable
+import com.ernestnguyen.cmcu.ui.common.userText
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -88,10 +95,10 @@ private const val FINISH_ATTEMPTS = 3
  * them), and this saves each slide change it reports exactly as the website's page would.
  */
 class LectureViewModel(app: ElearningContainer, private val route: ElearningLectureRoute) : ViewModel() {
-    data class State(val playerUrl: String? = null, val loading: Boolean = true, val error: String? = null)
+    data class State(val playerUrl: String? = null, val loading: Boolean = true, val error: UiText? = null)
 
     /** Something for the snackbar; [retry] offers saving the finish again. */
-    data class Notice(val message: String, val retry: Boolean = false)
+    data class Notice(val message: UiText, val retry: Boolean = false)
 
     private val repo = app.repository
     private val item = route.item
@@ -123,8 +130,8 @@ class LectureViewModel(app: ElearningContainer, private val route: ElearningLect
                 val content = repo.itemContent(route.courseCode, route.itemId)
                 val folder = content.content?.takeIf(String::isNotBlank)
                 when {
-                    !content.viewable -> State(loading = false, error = "This lecture isn't open to you yet.")
-                    folder == null -> State(loading = false, error = "This lecture has no slides yet.")
+                    !content.viewable -> State(loading = false, error = UiText(R.string.elearning_lecture_not_open))
+                    folder == null -> State(loading = false, error = UiText(R.string.elearning_lecture_no_slides))
                     else -> {
                         if (!sessionStarted) {
                             sessionStarted = true
@@ -134,7 +141,7 @@ class LectureViewModel(app: ElearningContainer, private val route: ElearningLect
                     }
                 }
             } catch (e: IOException) {
-                State(loading = false, error = e.message ?: "Couldn't reach E-Learning")
+                State(loading = false, error = e.userText(unreachable(R.string.site_elearning)))
             }
         }
     }
@@ -172,7 +179,7 @@ class LectureViewModel(app: ElearningContainer, private val route: ElearningLect
             progressFailing = false
         } catch (e: IOException) {
             // Each slide saves again, so saying it once is enough until one gets through.
-            if (!progressFailing) _notices.trySend(Notice("Couldn't save your progress: ${e.message ?: "E-Learning didn't answer"}"))
+            if (!progressFailing) _notices.trySend(Notice(UiText(R.string.elearning_progress_failed, e.userText(UiText(R.string.elearning_no_answer)))))
             progressFailing = true
         }
     }
@@ -182,12 +189,12 @@ class LectureViewModel(app: ElearningContainer, private val route: ElearningLect
             try {
                 repo.saveProgressAsync(item, 100, completed = true, slide = report.lastSlide.toString()).await()
                 unsavedFinish = null
-                _notices.trySend(Notice("Lecture finished"))
+                _notices.trySend(Notice(UiText(R.string.elearning_lecture_finished)))
                 return
             } catch (e: IOException) {
                 if (attempt == FINISH_ATTEMPTS - 1) {
                     unsavedFinish = report
-                    _notices.trySend(Notice("Couldn't save that you finished this lecture: ${e.message ?: "E-Learning didn't answer"}", retry = true))
+                    _notices.trySend(Notice(UiText(R.string.elearning_finish_failed, e.userText(UiText(R.string.elearning_no_answer))), retry = true))
                 } else {
                     delay(2_000L * (attempt + 1))
                 }
@@ -207,11 +214,13 @@ fun LectureScreen(app: ElearningContainer, route: ElearningLectureRoute, onBack:
     val vm = viewModel(key = route.itemId) { LectureViewModel(app, route) }
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val tryAgain = stringResource(R.string.common_try_again)
     LaunchedEffect(vm) {
         vm.notices.collect { notice ->
             val result = snackbar.showSnackbar(
-                notice.message,
-                actionLabel = if (notice.retry) "Try again" else null,
+                notice.message.resolve(context),
+                actionLabel = if (notice.retry) tryAgain else null,
                 withDismissAction = notice.retry,
                 duration = if (notice.retry) SnackbarDuration.Indefinite else SnackbarDuration.Short,
             )
@@ -229,9 +238,9 @@ fun LectureScreen(app: ElearningContainer, route: ElearningLectureRoute, onBack:
             error != null -> Surface(Modifier.fillMaxSize()) {
                 Centered {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(error, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-                        TextButton(onClick = vm::load) { Text("Try again") }
-                        TextButton(onClick = onOpenWebsite) { Text("Open on the website") }
+                        Text(error.resolve(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                        TextButton(onClick = vm::load) { Text(stringResource(R.string.common_try_again)) }
+                        TextButton(onClick = onOpenWebsite) { Text(stringResource(R.string.elearning_open_website)) }
                     }
                 }
             }
@@ -242,7 +251,7 @@ fun LectureScreen(app: ElearningContainer, route: ElearningLectureRoute, onBack:
             modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
             colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.Black.copy(alpha = 0.4f), contentColor = Color.White),
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }

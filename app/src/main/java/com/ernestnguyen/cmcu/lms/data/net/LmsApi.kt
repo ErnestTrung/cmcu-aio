@@ -1,5 +1,8 @@
 package com.ernestnguyen.cmcu.lms.data.net
 
+import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.UserFacingException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -14,7 +17,6 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import java.io.IOException
 
 const val LMS_HOST = "lms.cmcu.edu.vn"
 const val LMS_URL = "https://$LMS_HOST"
@@ -33,7 +35,7 @@ val LmsJson = Json {
 }
 
 /** A failed LMS call, with a reason meant for the student. */
-class LmsException(val status: Int, message: String) : IOException(message)
+class LmsException(val status: Int, text: UiText) : UserFacingException(text)
 
 /**
  * The slice of Canvas's REST API the app needs, called with the website's own session cookie the
@@ -94,19 +96,19 @@ class LmsApi(private val http: OkHttpClient, private val json: Json) {
         json.decodeFromString<T>(body.removePrefix(JSON_GUARD))
     } catch (e: IllegalArgumentException) {
         // SerializationException is one of these.
-        throw LmsException(0, "The LMS sent something the app couldn't read")
+        throw LmsException(0, UiText(R.string.lms_error_unreadable))
     }
 
-    private fun errorMessage(status: Int, body: String): String {
+    private fun errorMessage(status: Int, body: String): UiText {
         val reason = runCatching { json.parseToJsonElement(body.removePrefix(JSON_GUARD)) as JsonObject }.getOrNull()?.let {
             val first = (it["errors"] as? JsonArray)?.firstOrNull() as? JsonObject
             (first?.get("message") as? JsonPrimitive ?: it["message"] as? JsonPrimitive)?.contentOrNull
         }
         return when {
-            status == 401 && isUnauthenticated(body) -> "Your LMS session ended"
-            status == 401 -> "The LMS doesn't let students see this"
-            status == 404 -> "This isn't on the LMS anymore"
-            else -> reason ?: "LMS error $status"
+            status == 401 && isUnauthenticated(body) -> UiText(R.string.lms_error_session_ended)
+            status == 401 -> UiText(R.string.lms_error_forbidden)
+            status == 404 -> UiText(R.string.lms_error_gone)
+            else -> reason?.let(UiText::Raw) ?: UiText(R.string.lms_error_status, status)
         }
     }
 

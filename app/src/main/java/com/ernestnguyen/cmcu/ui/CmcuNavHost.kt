@@ -3,6 +3,7 @@ package com.ernestnguyen.cmcu.ui
 import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.WebSettings
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -38,6 +41,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ernestnguyen.cmcu.AppContainer
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.auth.MicrosoftSignInScreen
 import com.ernestnguyen.cmcu.courses.CoursesGraph
 import com.ernestnguyen.cmcu.courses.CoursesRoute
@@ -53,6 +57,7 @@ import com.ernestnguyen.cmcu.iu.ui.ScheduleScreen
 import com.ernestnguyen.cmcu.iu.ui.ScheduleViewModel
 import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
 import com.ernestnguyen.cmcu.lms.data.LmsSession
+import com.ernestnguyen.cmcu.settings.SettingsScreen
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -66,10 +71,14 @@ object ScheduleRoute
 @Serializable
 object GradesRoute
 
-private enum class Tab(val label: String, val icon: ImageVector, val route: Any) {
-    Schedule("Schedule", Icons.Filled.CalendarMonth, ScheduleRoute),
-    Grades("Grades", Icons.AutoMirrored.Filled.Grading, GradesRoute),
-    Courses("Courses", Icons.Filled.School, CoursesGraph),
+/** Theme, language and signing out, opened from any tab's top bar. */
+@Serializable
+object SettingsRoute
+
+private enum class Tab(@param:StringRes val label: Int, val icon: ImageVector, val route: Any) {
+    Schedule(R.string.tab_schedule, Icons.Filled.CalendarMonth, ScheduleRoute),
+    Grades(R.string.tab_grades, Icons.AutoMirrored.Filled.Grading, GradesRoute),
+    Courses(R.string.tab_courses, Icons.Filled.School, CoursesGraph),
 }
 
 /**
@@ -115,6 +124,7 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
     val nav = rememberNavController()
     val scope = rememberCoroutineScope()
     val signOut: () -> Unit = { scope.launch { app.signOut() } }
+    val openSettings: () -> Unit = { nav.navigate(SettingsRoute) { launchSingleTop = true } }
     val backStack by nav.currentBackStackEntryAsState()
     val destination = backStack?.destination
 
@@ -138,13 +148,13 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
                             icon = {
                                 if (tab == Tab.Courses && missingCount > 0) {
                                     BadgedBox(badge = { Badge { Text("$missingCount") } }) {
-                                        Icon(tab.icon, contentDescription = "$missingCount missing")
+                                        Icon(tab.icon, contentDescription = pluralStringResource(R.plurals.tab_missing, missingCount, missingCount))
                                     }
                                 } else {
                                     Icon(tab.icon, contentDescription = null)
                                 }
                             },
-                            label = { Text(tab.label) },
+                            label = { Text(stringResource(tab.label)) },
                         )
                     }
                 }
@@ -168,17 +178,21 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
                         freshSignIn = session.token != storedIuToken,
                         checkInRequested = checkInRequested,
                         onCheckInRequestHandled = onCheckInRequestHandled,
-                        onSignOut = signOut,
+                        onOpenSettings = openSettings,
                     )
                 }
             }
             composable<GradesRoute> {
                 when (val session = iuSession) {
                     null -> MicrosoftSignInScreen(listOf(app.iuSignIn))
-                    else -> GradesTab(app, session, freshSignIn = session.token != storedIuToken, onSignOut = signOut)
+                    else -> GradesTab(app, session, freshSignIn = session.token != storedIuToken, onOpenSettings = openSettings)
                 }
             }
-            coursesGraph(app, nav, onSignOut = signOut)
+            coursesGraph(app, nav, onOpenSettings = openSettings)
+            composable<SettingsRoute> {
+                // Signing out swaps this whole NavHost for the sign-in screen, so there's nothing to pop.
+                SettingsScreen(app.settings, onBack = { nav.popBackStack() }, onSignOut = signOut)
+            }
         }
     }
 }
@@ -197,7 +211,7 @@ private fun ScheduleTab(
     freshSignIn: Boolean,
     checkInRequested: Boolean,
     onCheckInRequestHandled: () -> Unit,
-    onSignOut: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current.applicationContext
     val viewModel = viewModel(key = session.token) {
@@ -210,21 +224,21 @@ private fun ScheduleTab(
         viewModel = viewModel,
         checkInRequested = checkInRequested,
         onCheckInRequestHandled = onCheckInRequestHandled,
-        onSignOut = onSignOut,
+        onOpenSettings = onOpenSettings,
         // Microsoft's cookies stay, so the tab signs straight back in.
         onSessionExpired = { app.iuSessions.clear() },
     )
 }
 
 @Composable
-private fun GradesTab(app: AppContainer, session: IuSession, freshSignIn: Boolean, onSignOut: () -> Unit) {
+private fun GradesTab(app: AppContainer, session: IuSession, freshSignIn: Boolean, onOpenSettings: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val viewModel = viewModel(key = session.token) {
         GradesViewModel(portalApi(session, context), freshSignIn = freshSignIn)
     }
     GradesScreen(
         viewModel = viewModel,
-        onSignOut = onSignOut,
+        onOpenSettings = onOpenSettings,
         // Microsoft's cookies stay, so the tab signs straight back in.
         onSessionExpired = { app.iuSessions.clear() },
     )

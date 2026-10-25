@@ -2,8 +2,12 @@ package com.ernestnguyen.cmcu.edux.data
 
 import android.net.Uri
 import android.webkit.WebView
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.auth.SiteSignIn
 import com.ernestnguyen.cmcu.edux.data.net.SITE_URL
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.unreachable
+import com.ernestnguyen.cmcu.ui.common.userText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -22,8 +26,9 @@ private const val CALLBACK_URL = "$SITE_URL/callback"
  */
 class EduxSignIn(private val session: Session) : SiteSignIn {
     override val siteName = "EduX"
+    override val displayName = R.string.site_edux
 
-    override fun start(web: WebView, scope: CoroutineScope, finish: (failure: String?) -> Unit): SiteSignIn.Attempt {
+    override fun start(web: WebView, scope: CoroutineScope, finish: (failure: UiText?) -> Unit): SiteSignIn.Attempt {
         // The website makes its state up in the browser too; the server never checks it.
         val state = UUID.randomUUID().toString()
         web.loadUrl(authorizeUrl(state))
@@ -40,15 +45,15 @@ class EduxSignIn(private val session: Session) : SiteSignIn {
                 val error = url.getQueryParameter("error")
                 when {
                     // Microsoft's descriptions run on with trace ids after the first line.
-                    error != null -> finish(url.getQueryParameter("error_description")?.lineSequence()?.first() ?: error)
-                    url.getQueryParameter("state") != state -> finish("Microsoft's answer didn't match this sign-in.")
-                    code == null -> finish("Microsoft didn't send a sign-in code.")
+                    error != null -> finish(UiText.Raw(url.getQueryParameter("error_description")?.lineSequence()?.first() ?: error))
+                    url.getQueryParameter("state") != state -> finish(UiText(R.string.signin_state_mismatch))
+                    code == null -> finish(UiText(R.string.signin_no_code))
                     else -> exchange = scope.launch {
                         val failure = try {
                             session.signInWithMicrosoft(code, state)
                             null
                         } catch (e: IOException) {
-                            e.message ?: "Couldn't reach EduX"
+                            e.userText(unreachable(R.string.site_edux))
                         }
                         finish(failure)
                     }

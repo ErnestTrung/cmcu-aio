@@ -53,10 +53,10 @@ data class SubjectRoute(val name: String, val eduxIds: List<String>, val lmsIds:
  * in is done here rather than per screen: [CoursesRoute] signs in whichever site has no session,
  * and the app pops the rest of the graph back to it when one runs out.
  */
-fun NavGraphBuilder.coursesGraph(app: AppContainer, nav: NavController, onSignOut: () -> Unit) {
+fun NavGraphBuilder.coursesGraph(app: AppContainer, nav: NavController, onOpenSettings: () -> Unit) {
     navigation<CoursesGraph>(startDestination = CoursesRoute) {
         composable<CoursesRoute> {
-            CoursesRoot(app, nav, onSignOut)
+            CoursesRoot(app, nav, onOpenSettings)
         }
         composable<SubjectRoute> { entry ->
             SubjectScreen(
@@ -75,7 +75,7 @@ fun NavGraphBuilder.coursesGraph(app: AppContainer, nav: NavController, onSignOu
 }
 
 @Composable
-private fun CoursesRoot(app: AppContainer, nav: NavController, onSignOut: () -> Unit) {
+private fun CoursesRoot(app: AppContainer, nav: NavController, onOpenSettings: () -> Unit) {
     val eduxState by app.edux.session.state.collectAsStateWithLifecycle()
     val lmsState by app.lms.session.state.collectAsStateWithLifecycle()
     val elearningState by app.elearning.session.state.collectAsStateWithLifecycle()
@@ -104,13 +104,13 @@ private fun CoursesRoot(app: AppContainer, nav: NavController, onSignOut: () -> 
         eduxSignedIn = eduxState is EduxSession.State.SignedIn,
         lmsSignedIn = lmsState is LmsSession.State.SignedIn,
         elearningSignedIn = elearningState is ElearningSession.State.SignedIn,
-        skippedSites = signedOutNames,
+        skippedSites = signedOut.map { it.displayName },
         onSignIn = { skipped = emptyList() },
         onOpenSubject = { subject ->
             nav.navigate(SubjectRoute(subject.name, subject.edux.map { it.id }, subject.lms.map { it.id }, subject.elearning.map { it.code }))
         },
         onOpenAssignment = { nav.navigate(LmsAssignmentRoute(it.courseId, it.id, it.name.orEmpty())) },
-        onSignOut = onSignOut,
+        onOpenSettings = onOpenSettings,
     )
 }
 

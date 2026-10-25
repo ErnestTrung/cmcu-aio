@@ -1,9 +1,12 @@
 package com.ernestnguyen.cmcu.elearning.data.net
 
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.elearning.data.MICROSOFT_CLIENT_ID
 import com.ernestnguyen.cmcu.elearning.data.MICROSOFT_REDIRECT_URL
 import com.ernestnguyen.cmcu.elearning.data.MICROSOFT_SCOPE
 import com.ernestnguyen.cmcu.elearning.data.MICROSOFT_TOKEN_URL
+import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.UserFacingException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -27,7 +30,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.Route
-import java.io.IOException
 
 const val ELEARNING_HOST = "elearning.cmcu.edu.vn"
 const val SITE_URL = "https://$ELEARNING_HOST"
@@ -55,7 +57,7 @@ val ElearningJson = Json {
 }
 
 /** A failed E-Learning call, with a reason meant for the student. */
-class ElearningException(val status: Int, message: String) : IOException(message)
+class ElearningException(val status: Int, text: UiText) : UserFacingException(text)
 
 /** The slice of E-Learning's API the app needs, called the way the website's axios instance calls it. */
 class ElearningApi(private val http: OkHttpClient, private val json: Json) {
@@ -85,7 +87,7 @@ class ElearningApi(private val http: OkHttpClient, private val json: Json) {
             }
         }
         val token = (parse(body) as? JsonObject)?.get("id_token") as? JsonPrimitive
-        return token?.contentOrNull ?: throw ElearningException(0, "Microsoft didn't send a sign-in token")
+        return token?.contentOrNull ?: throw ElearningException(0, UiText(R.string.elearning_error_no_token))
     }
 
     suspend fun signInWithMicrosoft(idToken: String): AuthResult =
@@ -94,7 +96,7 @@ class ElearningApi(private val http: OkHttpClient, private val json: Json) {
     /** Swaps an expired access token for a new one, with the refresh cookie set at sign-in. Blocks: OkHttp's authenticator calls it. */
     fun refresh(accessToken: String): String {
         val result = data<RefreshResult>(execute(post("auth/refresh", buildJsonObject { put("accessToken", accessToken) })))
-        return result.accessToken?.takeIf(String::isNotBlank) ?: throw ElearningException(401, "Your E-Learning session ended")
+        return result.accessToken?.takeIf(String::isNotBlank) ?: throw ElearningException(401, UiText(R.string.elearning_error_session_ended))
     }
 
     suspend fun enrolledCourses(): List<ElearningCourse> =
@@ -145,7 +147,7 @@ class ElearningApi(private val http: OkHttpClient, private val json: Json) {
     private inline fun <reified T> data(body: String): T {
         val envelope = parse(body) as? JsonObject ?: throw unreadable()
         val data = envelope["data"]
-        if (data == null || data is JsonNull) throw ElearningException(0, reason(envelope) ?: "E-Learning sent nothing back")
+        if (data == null || data is JsonNull) throw ElearningException(0, reason(envelope)?.let(UiText::Raw) ?: UiText(R.string.elearning_error_empty))
         return try {
             json.decodeFromJsonElement<T>(data)
         } catch (e: IllegalArgumentException) {
@@ -156,17 +158,17 @@ class ElearningApi(private val http: OkHttpClient, private val json: Json) {
 
     private fun parse(body: String): JsonElement? = runCatching { json.parseToJsonElement(body) }.getOrNull()
 
-    private fun unreadable() = ElearningException(0, "E-Learning sent something the app couldn't read")
+    private fun unreadable() = ElearningException(0, UiText(R.string.elearning_error_unreadable))
 
-    private fun errorMessage(status: Int, body: String): String {
-        val reason = (parse(body) as? JsonObject)?.let(::reason)
+    private fun errorMessage(status: Int, body: String): UiText {
+        val reason = (parse(body) as? JsonObject)?.let(::reason)?.let(UiText::Raw)
         return when (status) {
-            401 -> "Your E-Learning session ended"
+            401 -> UiText(R.string.elearning_error_session_ended)
             // The website treats every 409 this way: the account signed in somewhere else, which ends this session.
-            409 -> "You signed in to E-Learning somewhere else"
-            403 -> reason ?: "E-Learning doesn't let you open this"
-            404 -> reason ?: "This isn't on E-Learning anymore"
-            else -> reason ?: "E-Learning error $status"
+            409 -> UiText(R.string.elearning_error_signed_in_elsewhere)
+            403 -> reason ?: UiText(R.string.elearning_error_forbidden)
+            404 -> reason ?: UiText(R.string.elearning_error_gone)
+            else -> reason ?: UiText(R.string.elearning_error_status, status)
         }
     }
 
@@ -181,12 +183,12 @@ class ElearningApi(private val http: OkHttpClient, private val json: Json) {
     }
 
     /** Microsoft's descriptions run on with trace ids after the first line. */
-    private fun microsoftError(body: String): String {
+    private fun microsoftError(body: String): UiText {
         val error = parse(body) as? JsonObject
         val description = (error?.get("error_description") as? JsonPrimitive)?.contentOrNull
-        return description?.lineSequence()?.first()?.trim()?.takeIf(String::isNotEmpty)
+        val reason = description?.lineSequence()?.first()?.trim()?.takeIf(String::isNotEmpty)
             ?: (error?.get("error") as? JsonPrimitive)?.contentOrNull
-            ?: "Microsoft wouldn't sign you in to E-Learning"
+        return reason?.let(UiText::Raw) ?: UiText(R.string.elearning_error_microsoft)
     }
 
     private fun apiUrl(path: String): HttpUrl = (API_URL + path).toHttpUrl()

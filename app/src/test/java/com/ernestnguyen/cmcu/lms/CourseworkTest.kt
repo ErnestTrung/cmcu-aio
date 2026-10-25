@@ -1,5 +1,7 @@
 package com.ernestnguyen.cmcu.lms
 
+import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.lms.data.AssignmentSection
 import com.ernestnguyen.cmcu.lms.data.LmsLink
 import com.ernestnguyen.cmcu.lms.data.SubmissionStatus
 import com.ernestnguyen.cmcu.lms.data.awaitingSubmission
@@ -8,10 +10,11 @@ import com.ernestnguyen.cmcu.lms.data.dateTimeLabel
 import com.ernestnguyen.cmcu.lms.data.link
 import com.ernestnguyen.cmcu.lms.data.sections
 import com.ernestnguyen.cmcu.lms.data.status
-import com.ernestnguyen.cmcu.lms.data.submissionTypesLabel
+import com.ernestnguyen.cmcu.lms.data.submissionTypeNames
 import com.ernestnguyen.cmcu.lms.data.net.Assignment
 import com.ernestnguyen.cmcu.lms.data.net.ModuleItem
 import com.ernestnguyen.cmcu.lms.data.net.Submission
+import com.ernestnguyen.cmcu.ui.common.UiText
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -42,27 +45,33 @@ class CourseworkTest {
         assertNull(assignment("1").status())
         assertNull(assignment("1", submission = null).status())
         assertEquals(
-            SubmissionStatus("Missing", SubmissionStatus.Tone.Bad),
+            SubmissionStatus(UiText(R.string.lms_status_missing), SubmissionStatus.Tone.Bad),
             assignment("1", submission = Submission(missing = true)).status(),
         )
         assertEquals(
-            SubmissionStatus("Submitted", SubmissionStatus.Tone.Good),
+            SubmissionStatus(UiText(R.string.lms_status_submitted), SubmissionStatus.Tone.Good),
             assignment("1", submission = Submission(workflowState = "submitted", submittedAt = "2026-09-16T11:21:00Z")).status(),
         )
         assertEquals(
-            "Submitted late",
+            UiText(R.string.lms_status_late),
             assignment("1", submission = Submission(submittedAt = "2026-09-21T11:21:00Z", late = true)).status()?.label,
         )
         assertEquals(
-            "Graded: 7.5/10",
+            UiText(R.string.lms_status_graded, "7.5/10"),
             assignment("1", submission = Submission(workflowState = "graded", score = 7.5, submittedAt = "x")).status()?.label,
         )
         // A grade outranks the missing flag Canvas keeps after a teacher marks a zero.
-        assertEquals("Graded: 0/10", assignment("1", submission = Submission(workflowState = "graded", score = 0.0, missing = true)).status()?.label)
-        assertEquals("Graded: A", assignment("1", points = null, submission = Submission(workflowState = "graded", grade = "A")).status()?.label)
-        assertEquals("Excused", assignment("1", submission = Submission(excused = true, missing = true)).status()?.label)
+        assertEquals(
+            UiText(R.string.lms_status_graded, "0/10"),
+            assignment("1", submission = Submission(workflowState = "graded", score = 0.0, missing = true)).status()?.label,
+        )
+        assertEquals(
+            UiText(R.string.lms_status_graded, "A"),
+            assignment("1", points = null, submission = Submission(workflowState = "graded", grade = "A")).status()?.label,
+        )
+        assertEquals(UiText(R.string.lms_status_excused), assignment("1", submission = Submission(excused = true, missing = true)).status()?.label)
         // Graded but not posted yet: Canvas hides the score, so it's still just submitted.
-        assertEquals("Submitted", assignment("1", submission = Submission(workflowState = "graded", submittedAt = "x")).status()?.label)
+        assertEquals(UiText(R.string.lms_status_submitted), assignment("1", submission = Submission(workflowState = "graded", submittedAt = "x")).status()?.label)
     }
 
     @Test
@@ -75,7 +84,10 @@ class CourseworkTest {
             assignment("past-recent", "2026-10-20T00:00:00Z"),
             assignment("upcoming-soon", "2026-10-25T00:00:00Z"),
         ).sections(now)
-        assertEquals(listOf("Missing", "Upcoming", "No due date", "Past"), sections.map { it.first })
+        assertEquals(
+            listOf(AssignmentSection.Missing, AssignmentSection.Upcoming, AssignmentSection.NoDueDate, AssignmentSection.Past),
+            sections.map { it.first },
+        )
         assertEquals(
             listOf(listOf("missing"), listOf("upcoming-soon", "upcoming-later"), listOf("undated"), listOf("past-recent", "past-old")),
             sections.map { (_, list) -> list.map { it.id } },
@@ -84,29 +96,30 @@ class CourseworkTest {
 
     @Test
     fun sectionsLeaveOutEmptyOnes() {
-        assertEquals(listOf("Upcoming"), listOf(assignment("1", "2026-11-01T00:00:00Z")).sections(now).map { it.first })
+        assertEquals(listOf(AssignmentSection.Upcoming), listOf(assignment("1", "2026-11-01T00:00:00Z")).sections(now).map { it.first })
         assertTrue(emptyList<Assignment>().sections(now).isEmpty())
     }
 
     @Test
     fun dateTimeLabelUsesTodayTomorrowAndTheYearOnlyWhenNeeded() {
         fun label(iso: String) = dateTimeLabel(Instant.parse(iso), now, hanoi, Locale.ENGLISH)
-        assertEquals("today, 15:00", label("2026-10-24T08:00:00Z"))
-        assertEquals("tomorrow, 09:00", label("2026-10-25T02:00:00Z"))
-        assertEquals("Sun 20 Sep, 23:59", label("2026-09-20T16:59:59Z"))
-        assertEquals("Tue 5 Jan 2027, 10:00", label("2027-01-05T03:00:00Z"))
+        assertEquals(UiText(R.string.date_today_at, "15:00"), label("2026-10-24T08:00:00Z"))
+        assertEquals(UiText(R.string.date_tomorrow_at, "09:00"), label("2026-10-25T02:00:00Z"))
+        assertEquals(UiText(R.string.date_yesterday_at, "12:00"), label("2026-10-23T05:00:00Z"))
+        assertEquals(UiText(R.string.date_at, "Sun 20 Sep", "23:59"), label("2026-09-20T16:59:59Z"))
+        assertEquals(UiText(R.string.date_at, "Tue 5 Jan 2027", "10:00"), label("2027-01-05T03:00:00Z"))
         // 23:30 UTC on the 23rd is already the 24th in Hanoi.
-        assertEquals("today, 06:30", label("2026-10-23T23:30:00Z"))
+        assertEquals(UiText(R.string.date_today_at, "06:30"), label("2026-10-23T23:30:00Z"))
     }
 
     @Test
     fun submissionTypesReadAsTheWebsiteNamesThem() {
         assertEquals(
-            "File upload, Text entry, Website URL",
-            submissionTypesLabel(listOf("online_upload", "online_text_entry", "online_url")),
+            listOf(R.string.lms_type_upload, R.string.lms_type_text, R.string.lms_type_url),
+            submissionTypeNames(listOf("online_upload", "online_text_entry", "online_url")),
         )
-        assertEquals("On paper", submissionTypesLabel(listOf("on_paper")))
-        assertNull(submissionTypesLabel(emptyList()))
+        assertEquals(listOf(R.string.lms_type_paper), submissionTypeNames(listOf("on_paper", "on_paper")))
+        assertTrue(submissionTypeNames(emptyList()).isEmpty())
     }
 
     @Test
