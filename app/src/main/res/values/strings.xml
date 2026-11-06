@@ -28,6 +28,8 @@
     <!-- Each language by its own name, so it can be found whatever the app is in. -->
     <string name="settings_language_english" translatable="false">English</string>
     <string name="settings_language_vietnamese" translatable="false">Tiếng Việt</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_choose">Choose which reminders you get</string>
     <string name="settings_account">Account</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_sign_out_summary">Of the IU portal, EduX, the LMS and E-Learning</string>
@@ -371,4 +373,19 @@
     <string name="widget_no_more_classes">No more classes today</string>
     <string name="widget_open">Open</string>
     <string name="widget_open_schedule">Open schedule</string>
+
+    <!-- Notifications. -->
+    <string name="notification_channel_classes">Classes</string>
+    <string name="notification_channel_exams">Exams</string>
+    <string name="notification_channel_assignments">Assignments</string>
+    <string name="notification_channel_lessons">Lessons</string>
+    <string name="notification_channel_attendance">Attendance</string>
+    <string name="notification_channel_grades">Grades</string>
+    <string name="reminder_class">You have a %1$s class today at %2$s!</string>
+    <string name="reminder_exam">A %1$s exam is scheduled on %2$s.</string>
+    <string name="reminder_assignment">You have a %1$s assignment due tomorrow!</string>
+    <string name="reminder_elearning">You have not completed this week\'s E-Learning lessons!</string>
+    <string name="reminder_edux">You have not completed the %1$s lesson in %2$s in EduX!</string>
+    <string name="reminder_missed_check_in">You missed a check-in today: %1$s</string>
+    <string name="reminder_grades">New grades in %1$s, check them out!</string>
 </resources>

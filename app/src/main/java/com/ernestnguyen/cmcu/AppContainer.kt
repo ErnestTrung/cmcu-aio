@@ -4,20 +4,26 @@ import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import android.webkit.CookieManager
+import android.webkit.WebSettings
 import android.webkit.WebStorage
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.app.NotificationManagerCompat
 import com.ernestnguyen.cmcu.auth.SignInHistory
 import com.ernestnguyen.cmcu.courses.HiddenSubjects
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.EduxSignIn
 import com.ernestnguyen.cmcu.elearning.ElearningContainer
 import com.ernestnguyen.cmcu.elearning.data.ElearningSignIn
+import com.ernestnguyen.cmcu.iu.portal.PortalApi
 import com.ernestnguyen.cmcu.iu.portal.PortalSignIn
 import com.ernestnguyen.cmcu.iu.portal.ScheduleCache
+import com.ernestnguyen.cmcu.iu.portal.Session
 import com.ernestnguyen.cmcu.iu.portal.SessionStore
 import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
 import com.ernestnguyen.cmcu.lms.LmsContainer
 import com.ernestnguyen.cmcu.lms.data.LmsSignIn
+import com.ernestnguyen.cmcu.notifications.ReminderJob
+import com.ernestnguyen.cmcu.notifications.SentReminders
 import com.ernestnguyen.cmcu.settings.AppSettings
 
 class AppContainer(private val context: Context) {
@@ -28,16 +34,23 @@ class AppContainer(private val context: Context) {
     val scheduleCache = ScheduleCache(context)
     val hiddenSubjects = HiddenSubjects(context)
     val settings = AppSettings(context)
+    val sentReminders = SentReminders(context)
 
     val iuSignIn = PortalSignIn(iuSessions)
     val eduxSignIn = EduxSignIn(edux.session)
     val lmsSignIn = LmsSignIn(lms.session)
     val elearningSignIn = ElearningSignIn(elearning.session)
 
+    fun portalApi(session: Session) =
+        PortalApi(session, WebSettings.getDefaultUserAgent(context)) { url -> CookieManager.getInstance().getCookie(url) }
+
     /** Signs out of every site and Microsoft too, so the next sign-in asks for the account again. */
     suspend fun signOut() {
         iuSessions.clear()
         scheduleCache.clear()
+        // Whoever signs in next has their own grades, and shouldn't see this student's reminders.
+        sentReminders.clear()
+        NotificationManagerCompat.from(context).cancelAll()
         edux.session.signOut()
         // The LMS session is only cookies, which go below.
         lms.session.expire()
@@ -63,6 +76,7 @@ class CmcuApp : Application() {
         container = AppContainer(this)
         // Before any activity starts, so the first one opens in the chosen theme.
         AppCompatDelegate.setDefaultNightMode(container.settings.theme.value.nightMode)
+        ReminderJob.start(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- JobScheduler throws without this for a job that waits for a network. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Keeps the hourly reminder check scheduled across reboots. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".CmcuApp"
@@ -32,6 +37,11 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/check_in_widget_info" />
         </receiver>
+
+        <service
+            android:name=".notifications.ReminderJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Keeps the language chosen in Settings on Android 12 and below; Android 13+ keeps it itself. -->
         <service

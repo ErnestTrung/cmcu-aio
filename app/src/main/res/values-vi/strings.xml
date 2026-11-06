@@ -23,6 +23,8 @@
     <string name="settings_theme_dark">Tối</string>
     <string name="settings_language">Ngôn ngữ</string>
     <string name="settings_language_system">Theo hệ thống</string>
+    <string name="settings_notifications">Thông báo</string>
+    <string name="settings_notifications_choose">Chọn những nhắc nhở bạn muốn nhận</string>
     <string name="settings_account">Tài khoản</string>
     <string name="settings_sign_out">Đăng xuất</string>
     <string name="settings_sign_out_summary">Khỏi cổng thông tin IU, EduX, LMS và E-Learning</string>
@@ -357,5 +359,20 @@
     <string name="widget_no_more_classes">Hôm nay không còn lớp nào</string>
     <string name="widget_open">Mở</string>
     <string name="widget_open_schedule">Mở lịch học</string>
+
+    <!-- Thông báo. -->
+    <string name="notification_channel_classes">Lớp học</string>
+    <string name="notification_channel_exams">Lịch thi</string>
+    <string name="notification_channel_assignments">Bài tập</string>
+    <string name="notification_channel_lessons">Bài học</string>
+    <string name="notification_channel_attendance">Điểm danh</string>
+    <string name="notification_channel_grades">Điểm</string>
+    <string name="reminder_class">Hôm nay bạn có lớp %1$s lúc %2$s!</string>
+    <string name="reminder_exam">Môn %1$s có lịch thi vào %2$s.</string>
+    <string name="reminder_assignment">Bạn có bài tập môn %1$s đến hạn vào ngày mai!</string>
+    <string name="reminder_elearning">Bạn chưa hoàn thành bài học E-Learning của tuần này!</string>
+    <string name="reminder_edux">Bạn chưa hoàn thành bài %1$s của môn %2$s trên EduX!</string>
+    <string name="reminder_missed_check_in">Hôm nay bạn đã bỏ lỡ một lần điểm danh: %1$s</string>
+    <string name="reminder_grades">Có điểm mới môn %1$s, xem ngay nhé!</string>
 
 </resources>

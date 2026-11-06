@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
+import com.ernestnguyen.cmcu.notifications.ReminderJob
+import com.ernestnguyen.cmcu.notifications.ReminderKind
 import com.ernestnguyen.cmcu.ui.CmcuNavHost
 import com.ernestnguyen.cmcu.ui.theme.CmcuTheme
 
@@ -17,13 +19,22 @@ class MainActivity : AppCompatActivity() {
     /** Set when the home-screen widget opens the app to check in; cleared once the schedule screen acts on it. */
     private var checkInRequested by mutableStateOf(false)
 
+    /** Set when a tapped notification opens the app; cleared once its tab is showing. */
+    private var openedReminder by mutableStateOf<ReminderKind?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
             CmcuTheme {
-                CmcuNavHost(container, checkInRequested, onCheckInRequestHandled = { checkInRequested = false })
+                CmcuNavHost(
+                    container,
+                    checkInRequested,
+                    onCheckInRequestHandled = { checkInRequested = false },
+                    openedReminder = openedReminder,
+                    onReminderHandled = { openedReminder = null },
+                )
             }
         }
     }
@@ -35,5 +46,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent?.action == CheckInWidget.ACTION_CHECK_IN_NOW) checkInRequested = true
+        ReminderJob.openedFrom(intent)?.let { openedReminder = it }
     }
 }

@@ -1,5 +1,7 @@
 package com.ernestnguyen.cmcu.settings
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -12,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -34,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -55,10 +59,11 @@ private val AppLanguage.label: Int
         AppLanguage.Vietnamese -> R.string.settings_language_vietnamese
     }
 
-/** The app's theme and language, and signing out of every site. */
+/** The app's theme and language, its notifications, and signing out of every site. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onSignOut: () -> Unit) {
+    val context = LocalContext.current
     val theme by settings.theme.collectAsStateWithLifecycle()
     // Changing it recreates the activity, so reading it once per screen is enough.
     val language = remember { settings.language }
@@ -117,6 +122,16 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onSignOut: () -> U
                     )
                 }
             }
+
+            SectionHeader(stringResource(R.string.settings_notifications))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_notifications_choose)) },
+                leadingContent = { Icon(Icons.Filled.Notifications, contentDescription = null) },
+                modifier = Modifier.clickable {
+                    // Each kind of reminder is a channel, so the system's page is where they're switched.
+                    context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+                },
+            )
 
             SectionHeader(stringResource(R.string.settings_account))
             ListItem(

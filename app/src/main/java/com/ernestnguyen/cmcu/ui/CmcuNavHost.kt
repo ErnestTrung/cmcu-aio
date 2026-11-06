@@ -1,8 +1,9 @@
 package com.ernestnguyen.cmcu.ui
 
-import android.content.Context
-import android.webkit.CookieManager
-import android.webkit.WebSettings
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -49,7 +50,6 @@ import com.ernestnguyen.cmcu.courses.CoursesSignOutEffect
 import com.ernestnguyen.cmcu.courses.coursesGraph
 import com.ernestnguyen.cmcu.edux.data.Session as EduxSession
 import com.ernestnguyen.cmcu.elearning.data.ElearningSession
-import com.ernestnguyen.cmcu.iu.portal.PortalApi
 import com.ernestnguyen.cmcu.iu.portal.Session as IuSession
 import com.ernestnguyen.cmcu.iu.ui.GradesScreen
 import com.ernestnguyen.cmcu.iu.ui.GradesViewModel
@@ -57,6 +57,7 @@ import com.ernestnguyen.cmcu.iu.ui.ScheduleScreen
 import com.ernestnguyen.cmcu.iu.ui.ScheduleViewModel
 import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
 import com.ernestnguyen.cmcu.lms.data.LmsSession
+import com.ernestnguyen.cmcu.notifications.ReminderKind
 import com.ernestnguyen.cmcu.settings.SettingsScreen
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import kotlinx.coroutines.launch
@@ -81,13 +82,27 @@ private enum class Tab(@param:StringRes val label: Int, val icon: ImageVector, v
     Courses(R.string.tab_courses, Icons.Filled.School, CoursesGraph),
 }
 
+/** Where tapping a reminder of this kind leads. */
+private val ReminderKind.tab: Tab
+    get() = when (this) {
+        ReminderKind.Class, ReminderKind.Exam, ReminderKind.Attendance -> Tab.Schedule
+        ReminderKind.Grades -> Tab.Grades
+        ReminderKind.Assignment, ReminderKind.Lessons -> Tab.Courses
+    }
+
 /**
  * Every school site in one app: the IU portal under Schedule and Grades, EduX, the LMS and E-Learning
  * together under Courses. With none signed in, the app signs in to all of them through one Microsoft sign-in;
  * after that, a site whose session runs out signs itself back in from its tab.
  */
 @Composable
-fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHandled: () -> Unit) {
+fun CmcuNavHost(
+    app: AppContainer,
+    checkInRequested: Boolean,
+    onCheckInRequestHandled: () -> Unit,
+    openedReminder: ReminderKind?,
+    onReminderHandled: () -> Unit,
+) {
     val iuSession by app.iuSessions.session.collectAsStateWithLifecycle()
     val eduxState by app.edux.session.state.collectAsStateWithLifecycle()
     val lmsState by app.lms.session.state.collectAsStateWithLifecycle()
@@ -130,6 +145,16 @@ fun CmcuNavHost(app: AppContainer, checkInRequested: Boolean, onCheckInRequestHa
 
     LaunchedEffect(checkInRequested) {
         if (checkInRequested) nav.openTab(Tab.Schedule)
+    }
+    LaunchedEffect(openedReminder) {
+        if (openedReminder == null) return@LaunchedEffect
+        nav.openTab(openedReminder.tab)
+        onReminderHandled()
+    }
+    // Asked here rather than at launch, so it comes after sign-in; Android stops showing it once it's been turned down twice.
+    val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
     CoursesSignOutEffect(app, nav)
 
@@ -215,7 +240,7 @@ private fun ScheduleTab(
 ) {
     val context = LocalContext.current.applicationContext
     val viewModel = viewModel(key = session.token) {
-        ScheduleViewModel(portalApi(session, context), fallbackIp = session.portalIp, freshSignIn = freshSignIn) { weekStart, entries ->
+        ScheduleViewModel(app.portalApi(session), fallbackIp = session.portalIp, freshSignIn = freshSignIn) { weekStart, entries ->
             app.scheduleCache.save(weekStart, entries)
             CheckInWidget.refresh(context)
         }
@@ -232,9 +257,8 @@ private fun ScheduleTab(
 
 @Composable
 private fun GradesTab(app: AppContainer, session: IuSession, freshSignIn: Boolean, onOpenSettings: () -> Unit) {
-    val context = LocalContext.current.applicationContext
     val viewModel = viewModel(key = session.token) {
-        GradesViewModel(portalApi(session, context), freshSignIn = freshSignIn)
+        GradesViewModel(app.portalApi(session), freshSignIn = freshSignIn)
     }
     GradesScreen(
         viewModel = viewModel,
@@ -243,6 +267,3 @@ private fun GradesTab(app: AppContainer, session: IuSession, freshSignIn: Boolea
         onSessionExpired = { app.iuSessions.clear() },
     )
 }
-
-private fun portalApi(session: IuSession, context: Context) =
-    PortalApi(session, WebSettings.getDefaultUserAgent(context)) { url -> CookieManager.getInstance().getCookie(url) }
