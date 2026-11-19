@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.container
+import com.ernestnguyen.cmcu.iu.ui.sampleEntry
 import com.ernestnguyen.cmcu.ui.common.UiText
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -50,6 +51,13 @@ class ReminderPostingTest {
         manager.cancelAll()
         context.post(listOf(reminder))
         assertEquals(0, manager.activeNotifications.size)
+    }
+
+    @Test
+    fun anExamReminderOffersToAddTheExamToTheCalendar() {
+        context.post(listOf(Reminder("test:exam", ReminderKind.Exam, UiText(R.string.reminder_exam, "Toán", "Thursday"), sampleEntry(isExam = true))))
+        val action = manager.activeNotifications.single().notification.actions.single()
+        assertEquals(context.getString(R.string.schedule_add_to_calendar), action.title)
     }
 
     @Test

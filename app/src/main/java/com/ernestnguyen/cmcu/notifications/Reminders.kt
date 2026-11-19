@@ -44,30 +44,32 @@ enum class ReminderKind(@param:StringRes val channelName: Int) {
     Grades(R.string.notification_channel_grades),
 }
 
-/** [key] says what this is about, and goes out once: the same key won't be sent again. */
-data class Reminder(val key: String, val kind: ReminderKind, val text: UiText)
+/** [key] says what this is about, and goes out once: the same key won't be sent again. An [exam] gets an "Add to calendar" button. */
+data class Reminder(val key: String, val kind: ReminderKind, val text: UiText, val exam: ScheduleEntry? = null)
 
 /**
  * Upcoming exams, classes starting soon, and today's classes the student was marked absent from.
- * Keys carry the date as well as the id, so a rescheduled exam is news and a portal reusing ids
- * isn't silenced.
+ * Keys are the subject, date and start time, so a rescheduled exam is news.
  */
 internal fun scheduleReminders(entries: List<ScheduleEntry>, now: LocalDateTime, locale: Locale): List<Reminder> {
     val today = now.toLocalDate()
     val minute = now.hour * 60 + now.minute
     return entries.mapNotNull { entry ->
+        // Not the portal's row ID: keyed on it, the same class and exam went out again on later checks.
+        val session = "${entry.subject}:${entry.date}:${entry.startTime}"
         when {
             entry.isExam -> Reminder(
-                "exam:${entry.id}:${entry.date}",
+                "exam:$session",
                 ReminderKind.Exam,
                 UiText(R.string.reminder_exam, entry.subject, entry.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)),
+                exam = entry,
             ).takeIf { entry.date > today || entry.startMinutes > minute }
             entry.date != today -> null
             entry.startMinutes in (minute + 1)..(minute + CLASS_LEAD_MINUTES) ->
-                Reminder("class:${entry.id}:${entry.date}", ReminderKind.Class, UiText(R.string.reminder_class, entry.subject, entry.startTime))
+                Reminder("class:$session", ReminderKind.Class, UiText(R.string.reminder_class, entry.subject, entry.startTime))
             // shortcut: only today's classes are looked at, so an absence confirmed on a later day goes unannounced; look back a few days, with wording to match, if teachers often confirm late.
             matchKey(entry.attendance.orEmpty()) == ABSENT ->
-                Reminder("missed:${entry.id}:${entry.date}", ReminderKind.Attendance, UiText(R.string.reminder_missed_check_in, entry.subject))
+                Reminder("missed:$session", ReminderKind.Attendance, UiText(R.string.reminder_missed_check_in, entry.subject))
             else -> null
         }
     }

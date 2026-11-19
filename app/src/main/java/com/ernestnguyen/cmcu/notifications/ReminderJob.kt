@@ -21,6 +21,7 @@ import com.ernestnguyen.cmcu.edux.data.Session as EduxSession
 import com.ernestnguyen.cmcu.edux.data.progress
 import com.ernestnguyen.cmcu.elearning.data.ElearningSession
 import com.ernestnguyen.cmcu.iu.portal.startOfWeek
+import com.ernestnguyen.cmcu.iu.ui.calendarIntent
 import com.ernestnguyen.cmcu.lms.data.LmsSession
 import com.ernestnguyen.cmcu.lms.data.courseTitle
 import com.ernestnguyen.cmcu.ui.common.UiText
@@ -208,8 +209,12 @@ internal fun Context.post(reminders: List<Reminder>) {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setAutoCancel(true)
-            .build()
-        NotificationManagerCompat.from(this).notify(reminder.key.hashCode(), notification)
+        reminder.exam?.let { exam ->
+            // A request code of its own: PendingIntents differing only in extras are one, so the next exam's would replace this one's.
+            val add = PendingIntent.getActivity(this, reminder.key.hashCode(), calendarIntent(exam), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            notification.addAction(0, getString(R.string.schedule_add_to_calendar), add)
+        }
+        NotificationManagerCompat.from(this).notify(reminder.key.hashCode(), notification.build())
         sent.mark(reminder.key)
     }
 }

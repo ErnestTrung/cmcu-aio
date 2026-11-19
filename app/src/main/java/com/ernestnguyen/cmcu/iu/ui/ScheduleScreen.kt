@@ -2,6 +2,10 @@
 
 package com.ernestnguyen.cmcu.iu.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.CalendarContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +76,7 @@ import com.ernestnguyen.cmcu.iu.portal.ScheduleEntry
 import com.ernestnguyen.cmcu.ui.common.appLocale
 import com.ernestnguyen.cmcu.ui.common.resolve
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import kotlinx.coroutines.flow.filterNotNull
@@ -349,7 +354,23 @@ internal fun CheckInSheet(
                 Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
             }
             if (entry.isExam) {
-                Text(stringResource(R.string.schedule_no_check_in_for_exams), style = MaterialTheme.typography.bodyMedium)
+                val context = LocalContext.current
+                var noCalendar by remember { mutableStateOf(false) }
+                Button(
+                    onClick = {
+                        try {
+                            context.startActivity(context.calendarIntent(entry))
+                        } catch (_: ActivityNotFoundException) {
+                            noCalendar = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.schedule_add_to_calendar))
+                }
+                if (noCalendar) {
+                    Text(stringResource(R.string.schedule_no_calendar_app), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                }
                 return@Column
             }
             OutlinedTextField(
@@ -404,6 +425,21 @@ internal fun CheckInSheet(
             }
         }
     }
+}
+
+/** The portal's times are Vietnam's, wherever the phone is. */
+private val PORTAL_ZONE: ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
+
+/** Opens the phone's calendar app on a new event for [exam], which the student saves there. */
+internal fun Context.calendarIntent(exam: ScheduleEntry): Intent {
+    fun at(minutes: Int) = exam.date.atStartOfDay().plusMinutes(minutes.toLong()).atZone(PORTAL_ZONE).toInstant().toEpochMilli()
+    val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
+        .putExtra(CalendarContract.Events.TITLE, getString(R.string.schedule_exam_event, exam.subject))
+        .putExtra(CalendarContract.Events.EVENT_LOCATION, exam.room)
+        .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, at(exam.startMinutes))
+    // A missing end time reads as midnight, so the calendar app's default length is left to apply.
+    if (exam.endMinutes > exam.startMinutes) intent.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, at(exam.endMinutes))
+    return intent
 }
 
 private fun classColor(entry: ScheduleEntry) =

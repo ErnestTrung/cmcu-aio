@@ -158,7 +158,9 @@
     <string name="schedule_room">Phòng %s</string>
     <string name="schedule_periods">Tiết %1$s–%2$s</string>
     <string name="schedule_exam">Buổi thi</string>
-    <string name="schedule_no_check_in_for_exams">Không điểm danh được cho buổi thi.</string>
+    <string name="schedule_add_to_calendar">Thêm vào lịch</string>
+    <string name="schedule_no_calendar_app">Điện thoại không có ứng dụng lịch nào</string>
+    <string name="schedule_exam_event">Thi %s</string>
     <string name="schedule_keyword">Từ khóa điểm danh</string>
     <string name="schedule_ip">IP giảng viên sẽ thấy: %s</string>
     <string name="schedule_ip_looking_up">IP giảng viên sẽ thấy: đang tìm…</string>

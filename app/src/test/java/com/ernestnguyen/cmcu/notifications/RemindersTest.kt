@@ -32,6 +32,7 @@ private val TODAY: LocalDate = LocalDate.of(2026, 10, 13)
 
 class RemindersTest {
     private fun entry(
+        id: String = "s1",
         start: String = "13:00",
         end: String = "15:00",
         date: LocalDate = TODAY,
@@ -41,7 +42,7 @@ class RemindersTest {
         val (startHour, startMinute) = start.split(":")
         val (endHour, endMinute) = end.split(":")
         return ScheduleEntry(
-            id = "s1",
+            id = id,
             classSectionId = "L1",
             subject = "Toán",
             classSection = null,
@@ -97,6 +98,8 @@ class RemindersTest {
         val reminder = schedule(entry(date = thursday, isExam = true), hour = 8).single()
         assertEquals(ReminderKind.Exam, reminder.kind)
         assertEquals(UiText(R.string.reminder_exam, "Toán", "Thursday"), reminder.text)
+        assertEquals("Offered as a calendar event", thursday, reminder.exam?.date)
+        assertEquals(null, schedule(entry(), hour = 11).single().exam)
         assertEquals(ReminderKind.Exam, schedule(entry(isExam = true), hour = 12).single().kind)
         assertTrue("Nothing to check in to, so nothing to miss", schedule(entry(isExam = true), hour = 16).isEmpty())
     }
@@ -106,6 +109,14 @@ class RemindersTest {
         val before = schedule(entry(date = TODAY.plusDays(2), isExam = true), hour = 8).single()
         val after = schedule(entry(date = TODAY.plusDays(3), isExam = true), hour = 8).single()
         assertTrue(before.key != after.key)
+    }
+
+    @Test
+    fun aSessionKeepsItsKeyWhateverRowIdThePortalGivesIt() {
+        assertEquals(schedule(entry(id = "a"), hour = 11).single().key, schedule(entry(id = "b"), hour = 11).single().key)
+        val exam = { id: String -> schedule(entry(id = id, date = TODAY.plusDays(2), isExam = true), hour = 8).single().key }
+        assertEquals(exam("a"), exam("b"))
+        assertEquals(schedule(entry(id = "a", attendance = "Vắng mặt"), hour = 16).single().key, schedule(entry(id = "b", attendance = "Vắng mặt"), hour = 16).single().key)
     }
 
     private fun assignment(dueAt: String?, submission: Submission? = null, types: List<String> = listOf("online_upload"), locked: Boolean = false) =

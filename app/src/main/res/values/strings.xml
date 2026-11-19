@@ -163,7 +163,9 @@
     <string name="schedule_room">Room %s</string>
     <string name="schedule_periods">Periods %1$s–%2$s</string>
     <string name="schedule_exam">Exam</string>
-    <string name="schedule_no_check_in_for_exams">Check-in isn\'t available for exams.</string>
+    <string name="schedule_add_to_calendar">Add to calendar</string>
+    <string name="schedule_no_calendar_app">No calendar app on this phone</string>
+    <string name="schedule_exam_event">%s exam</string>
     <string name="schedule_keyword">Attendance keyword</string>
     <string name="schedule_ip">IP shown to the lecturer: %s</string>
     <string name="schedule_ip_looking_up">IP shown to the lecturer: looking up…</string>
