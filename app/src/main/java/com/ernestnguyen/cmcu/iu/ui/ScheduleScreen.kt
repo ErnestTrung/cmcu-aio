@@ -10,6 +10,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +68,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -95,6 +99,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.abs
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -172,14 +177,20 @@ fun ScheduleScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            DayPicker(state = state, onSelect = viewModel::selectDay)
+            DayPicker(
+                state = state,
+                onSelect = viewModel::selectDay,
+                onPrevious = viewModel::previous,
+                onNext = viewModel::next,
+                onToggleMonth = viewModel::toggleMonthView,
+            )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             RefreshBox(
                 isRefreshing = state.loading,
                 onRefresh = viewModel::refresh,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                DayList(state = state, onRetry = viewModel::refresh, onOpen = viewModel::openCheckIn)
+                DayList(state = state, onSelect = viewModel::selectDay, onRetry = viewModel::refresh, onOpen = viewModel::openCheckIn)
             }
         }
     }
@@ -189,9 +200,18 @@ fun ScheduleScreen(
     }
 }
 
-/** The selected day's week, or its whole month with the weekdays named once above it. */
+/**
+ * The selected day's week, or its whole month with the weekdays named once above it. Swiping
+ * sideways moves a week or month; down opens the month, up closes it.
+ */
 @Composable
-private fun DayPicker(state: ScheduleUiState, onSelect: (LocalDate) -> Unit) {
+internal fun DayPicker(
+    state: ScheduleUiState,
+    onSelect: (LocalDate) -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onToggleMonth: () -> Unit,
+) {
     val today = LocalDate.now()
     val marks = remember(state.entries) { state.marks }
     val locale = appLocale()
@@ -205,7 +225,15 @@ private fun DayPicker(state: ScheduleUiState, onSelect: (LocalDate) -> Unit) {
         onClick = { onSelect(day) },
         modifier = Modifier.weight(1f),
     )
-    Column(Modifier.fillMaxWidth().animateContentSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+    val swipeModifier = Modifier.onSwipe(state.monthView) {
+        when (it) {
+            Swipe.Left -> onNext()
+            Swipe.Right -> onPrevious()
+            Swipe.Down -> if (!state.monthView) onToggleMonth()
+            Swipe.Up -> if (state.monthView) onToggleMonth()
+        }
+    }
+    Column(Modifier.fillMaxWidth().then(swipeModifier).animateContentSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
         if (!state.monthView) {
             Row { state.weekDays.forEach { Cell(it, weekdayLabel(it.dayOfWeek, locale)) } }
         } else {
@@ -281,14 +309,18 @@ private fun DayCell(
 }
 
 @Composable
-private fun DayList(
+internal fun DayList(
     state: ScheduleUiState,
+    onSelect: (LocalDate) -> Unit,
     onRetry: () -> Unit,
     onOpen: (ScheduleEntry) -> Unit,
 ) {
     val entries = state.dayEntries
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        // Sideways only, so the list still scrolls and pulls to refresh.
+        modifier = Modifier.fillMaxSize().onSwipe(state.selectedDay, sidewaysOnly = true) {
+            onSelect(state.selectedDay.plusDays(if (it == Swipe.Left) 1 else -1))
+        },
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -321,6 +353,31 @@ private fun DayList(
         items(entries, key = { it.id }) { entry ->
             EntryCard(entry = entry, onClick = { onOpen(entry) })
         }
+    }
+}
+
+/** Which way the finger went. */
+private enum class Swipe { Left, Right, Up, Down }
+
+/**
+ * Calls [onSwipe] when a drag of at least 48dp ends. [key] holds what [onSwipe] reads from the
+ * screen state, so the gesture never acts on an old day or view.
+ */
+private fun Modifier.onSwipe(key: Any?, sidewaysOnly: Boolean = false, onSwipe: (Swipe) -> Unit) = pointerInput(key, sidewaysOnly) {
+    val min = 48.dp.toPx()
+    var drag = Offset.Zero
+    val start = { _: Offset -> drag = Offset.Zero }
+    val end: () -> Unit = {
+        val (x, y) = drag
+        when {
+            abs(x) >= abs(y) && abs(x) > min -> onSwipe(if (x < 0) Swipe.Left else Swipe.Right)
+            abs(y) > abs(x) && abs(y) > min -> onSwipe(if (y < 0) Swipe.Up else Swipe.Down)
+        }
+    }
+    if (sidewaysOnly) {
+        detectHorizontalDragGestures(onDragStart = start, onDragEnd = end) { change, x -> change.consume(); drag += Offset(x, 0f) }
+    } else {
+        detectDragGestures(onDragStart = start, onDragEnd = end) { change, amount -> change.consume(); drag += amount }
     }
 }
 
