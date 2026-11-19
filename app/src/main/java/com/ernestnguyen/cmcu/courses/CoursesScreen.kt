@@ -1,15 +1,17 @@
 package com.ernestnguyen.cmcu.courses
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
@@ -20,9 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,7 +47,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -332,10 +332,10 @@ private fun SubjectCard(subject: CourseSubject, tint: Pair<Color, Color>, choosi
             }
             Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(subject.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (subject.onEdux) SiteTag(Icons.Outlined.Slideshow, "EduX")
-                    if (subject.onLms) SiteTag(Icons.AutoMirrored.Outlined.Assignment, "LMS")
-                    if (subject.onElearning) SiteTag(Icons.Outlined.PlayCircle, "E-Learning")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SiteLogo(R.drawable.logo_edux, R.drawable.logo_edux_unavailable, R.string.site_edux, subject.onEdux)
+                    SiteLogo(R.drawable.logo_elearning, R.drawable.logo_elearning_unavailable, R.string.site_elearning, subject.onElearning)
+                    SiteLogo(R.drawable.logo_lms, R.drawable.logo_lms_unavailable, R.string.site_lms, subject.onLms)
                 }
             }
             // The card takes the tap, so the box only shows the state.
@@ -348,18 +348,15 @@ private fun SubjectCard(subject: CourseSubject, tint: Pair<Color, Color>, choosi
     }
 }
 
-/** Says a subject is on a site. */
+/** A site's logo, in colour when the subject is on it and greyed out when it isn't. */
 @Composable
-private fun SiteTag(icon: ImageVector, site: String) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.border(1.dp, colors.primaryContainer, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(icon, contentDescription = null, Modifier.size(14.dp), tint = colors.onPrimaryContainer)
-        Text(site, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colors.onPrimaryContainer)
-    }
+private fun SiteLogo(@DrawableRes on: Int, @DrawableRes off: Int, @StringRes site: Int, available: Boolean) {
+    val name = stringResource(site)
+    Image(
+        painterResource(if (available) on else off),
+        contentDescription = if (available) name else stringResource(R.string.courses_not_on_site, name),
+        modifier = Modifier.height(36.dp),
+    )
 }
 
 @Composable
