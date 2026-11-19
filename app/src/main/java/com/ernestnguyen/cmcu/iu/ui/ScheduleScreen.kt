@@ -6,18 +6,19 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,14 +29,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -43,10 +49,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,32 +70,34 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.iu.portal.ScheduleEntry
+import com.ernestnguyen.cmcu.ui.common.LoadingLogo
+import com.ernestnguyen.cmcu.ui.common.RefreshBox
+import com.ernestnguyen.cmcu.ui.common.SectionTitle
+import com.ernestnguyen.cmcu.ui.common.TabHeader
 import com.ernestnguyen.cmcu.ui.common.appLocale
 import com.ernestnguyen.cmcu.ui.common.resolve
+import com.ernestnguyen.cmcu.ui.theme.PresentGreen
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.util.Locale
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-
-/** Same palette the portal uses to tell class sections apart. */
-private val CLASS_COLORS = listOf(
-    Color(0xFF223771),
-    Color(0xFFD49F3A),
-    Color(0xFFEC4C00),
-    Color(0xFF5A7ADB),
-    Color(0xFF3C5398),
-)
 
 @Composable
 fun ScheduleScreen(
@@ -126,39 +133,48 @@ fun ScheduleScreen(
         }
     }
 
+    val month = state.monthView
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.schedule_title))
-                        Text(
-                            weekLabel(state.weekStart),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
+            TabHeader(
+                title = stringResource(R.string.schedule_title),
+                subtitle = if (month) monthLabel(state.selectedDay) else weekLabel(state.weekStart),
                 actions = {
-                    IconButton(onClick = viewModel::goToToday) {
+                    FilledTonalIconButton(onClick = viewModel::goToToday) {
                         Icon(painterResource(R.drawable.ic_today), contentDescription = stringResource(R.string.schedule_today))
                     }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
+                    FilledTonalIconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings_title))
+                    }
+                },
+                trailing = {
+                    FilledTonalIconButton(onClick = viewModel::previous) {
+                        Icon(
+                            painterResource(R.drawable.ic_chevron_left),
+                            contentDescription = stringResource(if (month) R.string.schedule_previous_month else R.string.schedule_previous_week),
+                        )
+                    }
+                    FilledTonalIconButton(onClick = viewModel::toggleMonthView) {
+                        Icon(
+                            if (month) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+                            contentDescription = stringResource(if (month) R.string.schedule_show_week else R.string.schedule_show_month),
+                        )
+                    }
+                    FilledTonalIconButton(onClick = viewModel::next) {
+                        Icon(
+                            painterResource(R.drawable.ic_chevron_right),
+                            contentDescription = stringResource(if (month) R.string.schedule_next_month else R.string.schedule_next_week),
+                        )
                     }
                 },
             )
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            WeekStrip(
-                state = state,
-                onPrevious = viewModel::previousWeek,
-                onNext = viewModel::nextWeek,
-                onSelect = viewModel::selectDay,
-            )
-            PullToRefreshBox(
+            DayPicker(state = state, onSelect = viewModel::selectDay)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            RefreshBox(
                 isRefreshing = state.loading,
                 onRefresh = viewModel::refresh,
                 modifier = Modifier.fillMaxSize(),
@@ -173,34 +189,50 @@ fun ScheduleScreen(
     }
 }
 
+/** The selected day's week, or its whole month with the weekdays named once above it. */
 @Composable
-private fun WeekStrip(
-    state: ScheduleUiState,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-    onSelect: (LocalDate) -> Unit,
-) {
+private fun DayPicker(state: ScheduleUiState, onSelect: (LocalDate) -> Unit) {
     val today = LocalDate.now()
-    val busyDays = remember(state.entries) { state.entries.mapTo(HashSet()) { it.date } }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onPrevious) {
-            Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = stringResource(R.string.schedule_previous_week))
-        }
-        state.weekDays.forEach { day ->
-            DayCell(
-                day = day,
-                selected = day == state.selectedDay,
-                isToday = day == today,
-                busy = day in busyDays,
-                onClick = { onSelect(day) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-        IconButton(onClick = onNext) {
-            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = stringResource(R.string.schedule_next_week))
+    val marks = remember(state.entries) { state.marks }
+    val locale = appLocale()
+    @Composable
+    fun RowScope.Cell(day: LocalDate, label: String?) = DayCell(
+        day = day,
+        label = label,
+        selected = day == state.selectedDay,
+        isToday = day == today,
+        mark = marks[day],
+        onClick = { onSelect(day) },
+        modifier = Modifier.weight(1f),
+    )
+    Column(Modifier.fillMaxWidth().animateContentSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        if (!state.monthView) {
+            Row { state.weekDays.forEach { Cell(it, weekdayLabel(it.dayOfWeek, locale)) } }
+        } else {
+            Row(Modifier.padding(bottom = 4.dp)) {
+                DayOfWeek.entries.forEach {
+                    Text(
+                        weekdayLabel(it, locale),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            // Days of other months stay blank, so the selected day never leaves the month on screen.
+            val first = state.selectedDay.withDayOfMonth(1)
+            val days = List(first.dayOfWeek.value - 1) { null } + (0L until first.lengthOfMonth()).map { first.plusDays(it) }
+            days.chunked(7).forEach { week ->
+                Row {
+                    for (i in 0 until 7) {
+                        val day = week.getOrNull(i)
+                        if (day == null) Spacer(Modifier.weight(1f)) else Cell(day, label = null)
+                    }
+                }
+            }
         }
     }
 }
@@ -208,46 +240,43 @@ private fun WeekStrip(
 @Composable
 private fun DayCell(
     day: LocalDate,
+    label: String?,
     selected: Boolean,
     isToday: Boolean,
-    busy: Boolean,
+    mark: DayMark?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val background = when {
-        selected -> colors.primary
-        isToday -> colors.primaryContainer
-        else -> Color.Transparent
-    }
-    val content = when {
-        selected -> colors.onPrimary
-        isToday -> colors.onPrimaryContainer
-        else -> colors.onSurface
-    }
+    val shape = RoundedCornerShape(14.dp)
+    val content = if (selected) colors.onPrimary else colors.onSurface
     Column(
         modifier = modifier
-            .padding(horizontal = 2.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(background)
+            .padding(2.dp)
+            .clip(shape)
+            .background(if (selected) colors.primary else Color.Transparent)
+            .then(if (isToday && !selected) Modifier.border(2.dp, colors.secondary, shape) else Modifier)
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            day.dayOfWeek.getDisplayName(TextStyle.SHORT, appLocale()),
-            style = MaterialTheme.typography.labelSmall,
-            color = content,
-            maxLines = 1,
+        label?.let { Text(it, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = content, maxLines = 1) }
+        Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = content)
+        val dot = when (mark) {
+            DayMark.Exam -> colors.error
+            DayMark.Class -> colors.secondary
+            null -> Color.Transparent
+        }
+        val description = when (mark) {
+            DayMark.Exam -> stringResource(R.string.schedule_exam)
+            DayMark.Class -> stringResource(R.string.schedule_has_classes)
+            null -> null
+        }
+        Box(
+            Modifier.size(6.dp).clip(CircleShape).background(dot)
+                .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
         )
-        Text(
-            day.dayOfMonth.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = content,
-        )
-        Box(Modifier.size(5.dp).clip(CircleShape).background(if (busy) content else Color.Transparent))
     }
 }
 
@@ -264,11 +293,17 @@ private fun DayList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text(
-                state.selectedDay.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", appLocale())),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            val classes = entries.count { !it.isExam }
+            SectionTitle(state.selectedDay.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", appLocale()))) {
+                if (classes > 0) {
+                    Text(
+                        pluralStringResource(R.plurals.schedule_class_count, classes, classes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
         }
         state.error?.let { error ->
             item { ErrorCard(error.resolve(), onRetry) }
@@ -300,28 +335,65 @@ internal fun ErrorCard(message: String, onRetry: () -> Unit) {
     }
 }
 
+/** Start and end time beside a white card with the subject, how attendance went and the room. */
 @Composable
 private fun EntryCard(entry: ScheduleEntry, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(6.dp).fillMaxHeight().background(classColor(entry)))
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(timeLine(entry), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Text(entry.subject, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                listOfNotNull(entry.room?.let { stringResource(R.string.schedule_room, it) }, entry.classSection, entry.lecturer).forEach {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (entry.isExam) {
-                    Text(stringResource(R.string.schedule_exam), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
-                }
-                entry.attendance?.let {
-                    Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+    val colors = MaterialTheme.colorScheme
+    // The excused note and any other the app has no icon for.
+    val note = entry.attendance?.takeIf { entry.attended == null && it.isNotBlank() }
+    Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = colors.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(6.dp)) {
+            Column(Modifier.width(64.dp).padding(start = 8.dp, top = 14.dp)) {
+                Text(entry.startTime, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(entry.endTime, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+            Surface(shape = RoundedCornerShape(16.dp), color = colors.surface, modifier = Modifier.weight(1f)) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(entry.subject, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        EntryStatus(entry)
+                    }
+                    if (entry.room != null || note != null) {
+                        HorizontalDivider(Modifier.padding(vertical = 12.dp), color = colors.outlineVariant)
+                    }
+                    entry.room?.let {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                            Text(stringResource(R.string.schedule_room, it), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                    note?.let {
+                        Text(it, style = MaterialTheme.typography.labelMedium, color = colors.tertiary, modifier = Modifier.padding(top = 4.dp))
+                    }
                 }
             }
         }
+    }
+}
+
+/** An exam tag, or a tick or cross once the teacher has confirmed attendance. */
+@Composable
+private fun EntryStatus(entry: ScheduleEntry) {
+    val colors = MaterialTheme.colorScheme
+    if (entry.isExam) {
+        Surface(shape = RoundedCornerShape(8.dp), color = colors.errorContainer, modifier = Modifier.padding(start = 8.dp)) {
+            Text(
+                stringResource(R.string.schedule_exam),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = colors.error,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+        return
+    }
+    val (icon, color) = when (entry.attended) {
+        true -> Icons.Filled.Check to PresentGreen
+        false -> Icons.Filled.Close to colors.error
+        null -> return
+    }
+    Box(Modifier.padding(start = 8.dp).size(32.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = entry.attendance, tint = Color.White, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -407,11 +479,7 @@ internal fun CheckInSheet(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.sending) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = LocalContentColor.current,
-                    )
+                    LoadingLogo(Modifier.size(18.dp), color = LocalContentColor.current)
                 } else {
                     Text(stringResource(R.string.schedule_check_in))
                 }
@@ -442,9 +510,6 @@ internal fun Context.calendarIntent(exam: ScheduleEntry): Intent {
     return intent
 }
 
-private fun classColor(entry: ScheduleEntry) =
-    CLASS_COLORS[Math.floorMod(entry.classSectionId.hashCode(), CLASS_COLORS.size)]
-
 @Composable
 private fun timeLine(entry: ScheduleEntry): String {
     val detail = when {
@@ -461,3 +526,11 @@ private fun weekLabel(start: LocalDate): String {
     val format = DateTimeFormatter.ofPattern("d MMM", appLocale())
     return stringResource(R.string.schedule_week, start.format(format), end.format(format), end.year)
 }
+
+@Composable
+private fun monthLabel(day: LocalDate): String {
+    val locale = appLocale()
+    return day.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }
+}
+
+private fun weekdayLabel(day: DayOfWeek, locale: Locale) = day.getDisplayName(TextStyle.SHORT, locale).uppercase(locale)

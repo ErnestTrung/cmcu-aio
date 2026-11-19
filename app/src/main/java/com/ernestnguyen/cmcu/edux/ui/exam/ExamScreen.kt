@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -77,6 +76,7 @@ import com.ernestnguyen.cmcu.edux.data.exam.Prompt
 import com.ernestnguyen.cmcu.edux.ui.ExamRoute
 import com.ernestnguyen.cmcu.edux.ui.common.AudioButton
 import com.ernestnguyen.cmcu.ui.common.Centered
+import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.edux.ui.common.Markdown
 import com.ernestnguyen.cmcu.ui.common.MessageState
@@ -148,7 +148,7 @@ fun ExamScreen(app: EduxContainer, route: ExamRoute, onBack: () -> Unit) {
 private fun Busy(message: String, modifier: Modifier) {
     Centered(modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            CircularProgressIndicator()
+            LoadingLogo()
             Text(message)
         }
     }

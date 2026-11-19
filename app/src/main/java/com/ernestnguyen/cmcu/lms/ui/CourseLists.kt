@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +47,7 @@ import com.ernestnguyen.cmcu.lms.data.points
 import com.ernestnguyen.cmcu.lms.data.sections
 import com.ernestnguyen.cmcu.lms.data.status
 import com.ernestnguyen.cmcu.ui.common.ListViewModel
+import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import com.ernestnguyen.cmcu.ui.common.appLocale
 import com.ernestnguyen.cmcu.ui.common.resolve
 import kotlinx.coroutines.async
@@ -149,7 +149,7 @@ private fun ModuleItemRow(item: ModuleItem, courseId: String, now: Instant, open
             else -> null
         },
         trailingContent = when {
-            downloading -> ({ CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) })
+            downloading -> ({ LoadingLogo(Modifier.size(24.dp)) })
             locked -> ({ Icon(Icons.Filled.Lock, contentDescription = null) })
             link is LmsLink.External -> ({ Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.lms_opens_in_browser)) })
             else -> null

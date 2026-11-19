@@ -153,6 +153,14 @@
     <string name="schedule_today">Hôm nay</string>
     <string name="schedule_previous_week">Tuần trước</string>
     <string name="schedule_next_week">Tuần sau</string>
+    <string name="schedule_previous_month">Tháng trước</string>
+    <string name="schedule_next_month">Tháng sau</string>
+    <string name="schedule_show_month">Xem cả tháng</string>
+    <string name="schedule_show_week">Xem theo tuần</string>
+    <string name="schedule_has_classes">Có lớp</string>
+    <plurals name="schedule_class_count">
+        <item quantity="other">%d lớp</item>
+    </plurals>
     <string name="schedule_week">%1$s – %2$s, %3$d</string>
     <string name="schedule_no_classes">Ngày này không có lớp.</string>
     <string name="schedule_room">Phòng %s</string>
@@ -174,12 +182,15 @@
     <string name="grades_change_program">Đổi chương trình đào tạo</string>
     <string name="grades_selected">Đã chọn</string>
     <string name="grades_new">Điểm mới</string>
+    <plurals name="grades_new_count">
+        <item quantity="other">%d mới</item>
+    </plurals>
     <string name="grades_owed">Học phần còn nợ</string>
     <string name="grades_cumulative_gpa">Điểm TB tích lũy</string>
     <string name="grades_average">Điểm trung bình</string>
     <string name="grades_credits_earned_of">Đã tích lũy %1$s/%2$s tín chỉ</string>
     <string name="grades_credits_earned">Đã tích lũy %s tín chỉ</string>
-    <string name="grades_credits_taken">Đã học %s</string>
+    <string name="grades_credits_taken">Đã học %s tín chỉ</string>
     <string name="grades_credits">%s tín chỉ</string>
     <string name="grades_semester">Học kỳ %s</string>
     <string name="grades_term_average">Trung bình %s / 4</string>
@@ -202,10 +213,8 @@
     <string name="courses_hide">Ẩn môn học</string>
     <string name="courses_not_signed_in">Chưa đăng nhập %s</string>
     <string name="courses_sign_in">Đăng nhập</string>
-    <string name="courses_missing">Chưa nộp</string>
-    <string name="courses_missing_count">Chưa nộp (%d)</string>
+    <string name="courses_missing">Bài chưa nộp</string>
     <string name="courses_nothing_missing">Không thiếu bài nào</string>
-    <string name="courses_nothing_missing_detail">Mọi bài đã đến hạn đều đã được nộp.</string>
     <string name="courses_subjects">Môn học</string>
     <string name="courses_no_subjects">Bạn chưa có môn học nào trên EduX, LMS hay E-Learning.</string>
     <string name="courses_all_hidden">Bạn đã ẩn tất cả môn học.</string>

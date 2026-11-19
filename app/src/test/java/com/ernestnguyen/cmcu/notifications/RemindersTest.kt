@@ -82,13 +82,14 @@ class RemindersTest {
         assertEquals(UiText(R.string.reminder_missed_check_in, "Toán"), reminder.text)
         assertEquals("Teachers confirm during class", 1, schedule(entry(attendance = "Vắng mặt"), hour = 14).size)
         assertEquals("Accents can arrive as separate marks", 1, schedule(entry(attendance = Normalizer.normalize("Vắng mặt", Normalizer.Form.NFD)), hour = 16).size)
+        assertEquals("With the portal's count", 1, schedule(entry(attendance = "Vắng mặt(3)"), hour = 16).size)
     }
 
     @Test
     fun onlyAConfirmedAbsenceCountsAsMissed() {
         assertTrue("Blank until the teacher confirms, checked in or not", schedule(entry(), hour = 16).isEmpty())
-        assertTrue("Present", schedule(entry(attendance = "Có mặt"), hour = 16).isEmpty())
-        assertTrue("Excused", schedule(entry(attendance = "Vắng mặt có phép"), hour = 16).isEmpty())
+        assertTrue("Present", schedule(entry(attendance = "Có mặt(3)"), hour = 16).isEmpty())
+        assertTrue("Excused", schedule(entry(attendance = "Vắng mặt có phép(3)"), hour = 16).isEmpty())
         assertTrue("Yesterday's", schedule(entry(attendance = "Vắng mặt", date = TODAY.minusDays(1)), hour = 16).isEmpty())
     }
 

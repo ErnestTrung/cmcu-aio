@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.ui.common.Centered
 import androidx.compose.runtime.snapshotFlow
+import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import com.ernestnguyen.cmcu.ui.common.UiText
 import com.ernestnguyen.cmcu.ui.common.appLocale
 import com.ernestnguyen.cmcu.ui.common.joinedList
@@ -230,7 +230,7 @@ fun MicrosoftSignInScreen(
                     when {
                         current != null -> Centered {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                CircularProgressIndicator()
+                                LoadingLogo()
                                 Text(stringResource(R.string.signin_progress, stringResource(current.displayName)), style = MaterialTheme.typography.bodyLarge)
                             }
                         }

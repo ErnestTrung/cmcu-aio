@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
@@ -45,7 +43,6 @@ abstract class ListViewModel<T>(@param:StringRes private val site: Int) : ViewMo
 }
 
 /** Pull-to-refresh list with the loading, error and empty states every list screen shares. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> ListBody(
     state: Loadable<T>,
@@ -60,7 +57,7 @@ fun <T> ListBody(
     when {
         state.items.isEmpty() && state.loading -> LoadingState(modifier)
         state.items.isEmpty() && state.error != null -> MessageState(state.error.resolve(), modifier, onRetry = onRefresh)
-        else -> PullToRefreshBox(isRefreshing = state.loading, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
+        else -> RefreshBox(isRefreshing = state.loading, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
             if (state.items.isEmpty() && !showRowsWhenEmpty) {
                 MessageState(empty)
             } else {

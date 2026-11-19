@@ -1,5 +1,6 @@
 package com.ernestnguyen.cmcu.iu.portal
 
+import com.ernestnguyen.cmcu.courses.matchKey
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -56,7 +57,21 @@ data class ScheduleEntry(
 ) {
     val startTime: String get() = clock(startHour, startMinute)
 
-    val timeRange: String get() = "$startTime – ${clock(endHour, endMinute)}"
+    val endTime: String get() = clock(endHour, endMinute)
+
+    /**
+     * What the teacher confirmed in [attendance]: "Có mặt" is true; "Vắng mặt" (no keyword, or the wrong one) is false.
+     * Null for the excused "Vắng mặt có phép", and before the teacher confirms, whether or not the student checked in.
+     * The portal adds a number in brackets, as in "Có mặt(3)".
+     */
+    val attended: Boolean?
+        get() = when (matchKey(attendance.orEmpty().substringBefore('('))) {
+            "có mặt" -> true
+            "vắng mặt" -> false
+            else -> null
+        }
+
+    val timeRange: String get() = "$startTime – $endTime"
 
     internal val startMinutes: Int
         get() = (startHour.toIntOrNull() ?: 0) * 60 + (startMinute.toIntOrNull() ?: 0)

@@ -2,6 +2,8 @@ package com.ernestnguyen.cmcu.courses
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,26 +13,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Assignment
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Slideshow
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,11 +44,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,22 +68,24 @@ import com.ernestnguyen.cmcu.lms.data.LmsSession
 import com.ernestnguyen.cmcu.lms.data.net.Assignment
 import com.ernestnguyen.cmcu.lms.data.net.Course
 import com.ernestnguyen.cmcu.lms.ui.MissingRow
-import com.ernestnguyen.cmcu.lms.ui.SectionHeader
 import com.ernestnguyen.cmcu.ui.common.ListBody
 import com.ernestnguyen.cmcu.ui.common.Loadable
+import com.ernestnguyen.cmcu.ui.common.SectionTitle
+import com.ernestnguyen.cmcu.ui.common.TabHeader
 import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.appLocale
 import com.ernestnguyen.cmcu.ui.common.resolve
 import com.ernestnguyen.cmcu.ui.common.unreachable
 import com.ernestnguyen.cmcu.ui.common.userText
 import com.ernestnguyen.cmcu.ui.theme.subjectTint
+import java.io.IOException
+import java.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.IOException
-import java.time.Instant
 
 /** Every site's list. A site that fails to load keeps the list it had, with the reason beside it. */
 data class CoursesState(
@@ -183,20 +193,22 @@ fun CoursesScreen(
     val tints = remember(subjects) { subjects.map { it.key }.sorted().withIndex().associate { it.value to it.index } }
     val hiddenCount = subjects.count { vm.isHidden(it, hiddenIds) }
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(if (choosing) R.string.courses_choose_title else R.string.courses_title)) },
+            TabHeader(
+                title = stringResource(if (choosing) R.string.courses_choose_title else R.string.courses_title),
+                subtitle = null,
                 actions = {
                     if (choosing) {
                         TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.common_done)) }
                     } else {
                         if (subjects.isNotEmpty()) {
-                            IconButton(onClick = { choosing = true }) {
-                                Icon(Icons.Filled.VisibilityOff, contentDescription = stringResource(R.string.courses_hide))
+                            FilledTonalIconButton(onClick = { choosing = true }) {
+                                Icon(Icons.Outlined.VisibilityOff, contentDescription = stringResource(R.string.courses_hide))
                             }
                         }
-                        IconButton(onClick = onOpenSettings) {
-                            Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
+                        FilledTonalIconButton(onClick = onOpenSettings) {
+                            Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings_title))
                         }
                     }
                 },
@@ -227,27 +239,10 @@ fun CoursesScreen(
 
             val showMissing = lmsSignedIn && !choosing && missing != null
             if (showMissing) {
-                val missingList = missing.orEmpty()
-                val now = Instant.now()
-                item(key = "missing-header") {
-                    SectionHeader(
-                        if (missingList.isEmpty()) stringResource(R.string.courses_missing)
-                        else stringResource(R.string.courses_missing_count, missingList.size),
-                    )
+                item(key = "missing") { MissingCard(missing.orEmpty(), onOpenAssignment) }
+                item(key = "subjects-header") {
+                    SectionTitle(stringResource(R.string.courses_subjects), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp))
                 }
-                if (missingList.isEmpty()) {
-                    item(key = "nothing-missing") {
-                        ListItem(
-                            leadingContent = { Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                            headlineContent = { Text(stringResource(R.string.courses_nothing_missing)) },
-                            supportingContent = { Text(stringResource(R.string.courses_nothing_missing_detail)) },
-                        )
-                    }
-                }
-                items(missingList, key = { "missing:${it.courseId}:${it.id}" }) { assignment ->
-                    MissingRow(assignment, now, onClick = { onOpenAssignment(assignment) })
-                }
-                item(key = "subjects-header") { SectionHeader(stringResource(R.string.courses_subjects)) }
             }
 
             val shown = if (choosing) subjects else subjects.filterNot { vm.isHidden(it, hiddenIds) }
@@ -283,37 +278,87 @@ fun CoursesScreen(
     }
 }
 
+/** What's past due on the LMS, or a tick when nothing is. */
 @Composable
-private fun SubjectCard(subject: CourseSubject, tint: Color, choosing: Boolean, hidden: Boolean, onClick: () -> Unit) {
+private fun MissingCard(missing: List<Assignment>, onOpen: (Assignment) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(20.dp)
+    val now = Instant.now()
+    Card(
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).shadow(3.dp, shape),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            val (icon, container, content) = if (missing.isEmpty()) {
+                Triple(Icons.Filled.Check, colors.tertiaryContainer, colors.onTertiaryContainer)
+            } else {
+                Triple(Icons.AutoMirrored.Outlined.Assignment, colors.errorContainer, colors.error)
+            }
+            Box(Modifier.size(40.dp).clip(CircleShape).background(container), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = content)
+            }
+            Column {
+                Text(
+                    stringResource(R.string.courses_missing).uppercase(appLocale()),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp,
+                    color = colors.primary,
+                )
+                Text(
+                    if (missing.isEmpty()) stringResource(R.string.courses_nothing_missing)
+                    else pluralStringResource(R.plurals.tab_missing, missing.size, missing.size),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        missing.forEach { assignment -> MissingRow(assignment, now, onClick = { onOpen(assignment) }) }
+    }
+}
+
+@Composable
+private fun SubjectCard(subject: CourseSubject, tint: Pair<Color, Color>, choosing: Boolean, hidden: Boolean, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = tint, contentColor = MaterialTheme.colorScheme.onSurface),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).alpha(if (choosing && hidden) 0.5f else 1f),
     ) {
         Row(Modifier.padding(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(subject.name, style = MaterialTheme.typography.titleMedium)
-                subject.code?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (subject.onEdux) SiteTag(Icons.Filled.School, "EduX")
-                    if (subject.onLms) SiteTag(Icons.AutoMirrored.Filled.Assignment, "LMS")
-                    if (subject.onElearning) SiteTag(Icons.Filled.Slideshow, "E-Learning")
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(tint.first), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Book, contentDescription = null, tint = tint.second)
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(subject.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (subject.onEdux) SiteTag(Icons.Outlined.Slideshow, "EduX")
+                    if (subject.onLms) SiteTag(Icons.AutoMirrored.Outlined.Assignment, "LMS")
+                    if (subject.onElearning) SiteTag(Icons.Outlined.PlayCircle, "E-Learning")
                 }
             }
             // The card takes the tap, so the box only shows the state.
-            if (choosing) Checkbox(checked = !hidden, onCheckedChange = null)
+            if (choosing) {
+                Checkbox(checked = !hidden, onCheckedChange = null)
+            } else {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+            }
         }
     }
 }
 
-/** Says a subject is on a site: the same icons as the site's tabs used to have. */
+/** Says a subject is on a site. */
 @Composable
 private fun SiteTag(icon: ImageVector, site: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(icon, contentDescription = null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(site, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.border(1.dp, colors.primaryContainer, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(icon, contentDescription = null, Modifier.size(14.dp), tint = colors.onPrimaryContainer)
+        Text(site, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colors.onPrimaryContainer)
     }
 }
 

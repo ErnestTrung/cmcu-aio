@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -27,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.data.net.SITE_URL
+import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -103,7 +103,7 @@ fun AudioButton(url: String, label: String, modifier: Modifier = Modifier) {
         },
     ) {
         if (preparing) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            LoadingLogo(Modifier.size(18.dp))
         } else {
             Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = null)
         }

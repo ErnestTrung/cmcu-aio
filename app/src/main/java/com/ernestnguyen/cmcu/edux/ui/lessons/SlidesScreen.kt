@@ -37,10 +37,10 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -87,6 +87,7 @@ import com.ernestnguyen.cmcu.edux.data.net.LessonDocument
 import com.ernestnguyen.cmcu.edux.data.slide.SlideGrade
 import com.ernestnguyen.cmcu.edux.ui.SlidesRoute
 import com.ernestnguyen.cmcu.edux.ui.common.AudioButton
+import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.edux.ui.common.Markdown
 import com.ernestnguyen.cmcu.ui.common.MessageState
@@ -300,7 +301,7 @@ private fun QuestionCard(
 ) {
     when (state) {
         QuestionState.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+            LoadingLogo()
         }
         QuestionState.None -> Unit
         is QuestionState.Failed -> MessageState(state.reason.resolve(), onRetry = onRetry)
@@ -354,15 +355,15 @@ private fun LoadedQuestion(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 when {
                     grade == null -> Button(onClick = onCheck, enabled = state.picked != null && !state.checking) {
-                        if (state.checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        if (state.checking) LoadingLogo(Modifier.size(18.dp), color = LocalContentColor.current)
                         else Text(stringResource(R.string.slides_check))
                     }
                     grade.isCorrect -> Button(onClick = { if (grade.isCompleted) onAdvance() else onNext() }, enabled = !state.checking) {
-                        if (state.checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        if (state.checking) LoadingLogo(Modifier.size(18.dp), color = LocalContentColor.current)
                         else Text(stringResource(if (grade.isCompleted) R.string.slides_next_slide else R.string.slides_next_question))
                     }
                     else -> Button(onClick = onNext, enabled = !state.checking) {
-                        if (state.checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        if (state.checking) LoadingLogo(Modifier.size(18.dp), color = LocalContentColor.current)
                         else Text(stringResource(R.string.slides_another_question))
                     }
                 }

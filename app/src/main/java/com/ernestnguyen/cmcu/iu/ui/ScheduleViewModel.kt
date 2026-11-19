@@ -25,9 +25,14 @@ import kotlinx.coroutines.launch
 internal val OFFLINE_MESSAGE = UiText(R.string.portal_offline)
 internal val REJECTED_MESSAGE = UiText(R.string.portal_rejected_sign_in)
 
+/** The dot under a day: red for an exam, which wins over a class the same day. */
+enum class DayMark { Class, Exam }
+
 data class ScheduleUiState(
-    val weekStart: LocalDate,
     val selectedDay: LocalDate,
+    /** The selected day's whole month is shown instead of its week. */
+    val monthView: Boolean = false,
+    /** Everything on the portal for [weeks]. */
     val entries: List<ScheduleEntry> = emptyList(),
     val loading: Boolean = false,
     val error: UiText? = null,
@@ -35,7 +40,20 @@ data class ScheduleUiState(
     /** One-off message for a snackbar. */
     val notice: UiText? = null,
 ) {
+    val weekStart: LocalDate get() = selectedDay.startOfWeek()
     val weekDays: List<LocalDate> get() = (0L..6L).map { weekStart.plusDays(it) }
+
+    /** Monday of each week on screen: the selected day's, or every one the month touches. */
+    val weeks: List<LocalDate>
+        get() {
+            if (!monthView) return listOf(weekStart)
+            val last = selectedDay.withDayOfMonth(selectedDay.lengthOfMonth())
+            return generateSequence(selectedDay.withDayOfMonth(1).startOfWeek()) { it.plusWeeks(1) }.takeWhile { it <= last }.toList()
+        }
+
+    val marks: Map<LocalDate, DayMark>
+        get() = entries.groupBy { it.date }.mapValues { (_, day) -> if (day.any { it.isExam }) DayMark.Exam else DayMark.Class }
+
     val dayEntries: List<ScheduleEntry> get() = entries.filter { it.date == selectedDay }
 }
 
@@ -59,7 +77,7 @@ class ScheduleViewModel(
     private val onCurrentWeekLoaded: (weekStart: LocalDate, entries: List<ScheduleEntry>) -> Unit = { _, _ -> },
 ) : ViewModel() {
     private val _state = MutableStateFlow(
-        LocalDate.now().let { today -> ScheduleUiState(weekStart = today.startOfWeek(), selectedDay = today) }
+        ScheduleUiState(selectedDay = LocalDate.now())
     )
     val state: StateFlow<ScheduleUiState> = _state.asStateFlow()
 
@@ -90,7 +108,9 @@ class ScheduleViewModel(
         if (entries == null) {
             // load() calls back here once this week arrives.
             checkInNowPending = true
-            if (_state.value.weekStart != today.startOfWeek()) moveTo(today) else if (loadJob?.isActive != true) load(force = false)
+            moveTo(today)
+            // In month view, today's week can be on screen already without having loaded.
+            if (loadJob?.isActive != true) load(force = false)
             return
         }
         checkInNowPending = false
@@ -127,13 +147,18 @@ class ScheduleViewModel(
         showCheckIn(entry, focusKeyword = true)
     }
 
-    fun previousWeek() = moveTo(_state.value.selectedDay.minusWeeks(1))
+    fun previous() = _state.value.let { moveTo(if (it.monthView) it.selectedDay.minusMonths(1) else it.selectedDay.minusWeeks(1)) }
 
-    fun nextWeek() = moveTo(_state.value.selectedDay.plusWeeks(1))
+    fun next() = _state.value.let { moveTo(if (it.monthView) it.selectedDay.plusMonths(1) else it.selectedDay.plusWeeks(1)) }
 
     fun goToToday() = moveTo(LocalDate.now())
 
-    fun selectDay(day: LocalDate) = _state.update { it.copy(selectedDay = day) }
+    fun selectDay(day: LocalDate) = moveTo(day)
+
+    fun toggleMonthView() {
+        _state.update { it.copy(monthView = !it.monthView) }
+        load(force = false)
+    }
 
     fun refresh() = load(force = true)
 
@@ -188,39 +213,40 @@ class ScheduleViewModel(
     }
 
     private fun moveTo(day: LocalDate) {
-        val weekStart = day.startOfWeek()
-        val weekChanged = weekStart != _state.value.weekStart
-        _state.update { it.copy(weekStart = weekStart, selectedDay = day) }
-        if (weekChanged) load(force = false)
+        val before = _state.value.weeks
+        _state.update { it.copy(selectedDay = day) }
+        if (_state.value.weeks != before) load(force = false)
     }
 
+    /** Loads every week on screen in one call, unless they are all cached already. */
     private fun load(force: Boolean) {
-        val weekStart = _state.value.weekStart
-        val cached = weeks[weekStart]
-        if (cached != null && !force) {
-            loadJob?.cancel()
+        val shown = _state.value.weeks
+        val cached = shown.mapNotNull { weeks[it] }.flatten()
+        loadJob?.cancel()
+        if (!force && shown.all { it in weeks }) {
             _state.update { it.copy(entries = cached, loading = false, error = null) }
             return
         }
-        loadJob?.cancel()
-        _state.update { it.copy(entries = cached.orEmpty(), loading = true, error = null) }
+        _state.update { it.copy(entries = cached, loading = true, error = null) }
         loadJob = viewModelScope.launch {
             try {
-                val entries = api.weekSchedule(weekStart, weekStart.plusDays(6))
+                val entries = api.weekSchedule(shown.first(), shown.last().plusDays(6))
                 sessionAccepted = true
-                weeks[weekStart] = entries
-                _state.update { if (it.weekStart == weekStart) it.copy(entries = entries, loading = false) else it }
-                if (weekStart == LocalDate.now().startOfWeek()) {
-                    onCurrentWeekLoaded(weekStart, entries)
+                val byWeek = entries.groupBy { it.date.startOfWeek() }
+                shown.forEach { weeks[it] = byWeek[it].orEmpty() }
+                _state.update { if (it.weeks == shown) it.copy(entries = entries, loading = false) else it }
+                val thisWeek = LocalDate.now().startOfWeek()
+                if (thisWeek in shown) {
+                    onCurrentWeekLoaded(thisWeek, weeks.getValue(thisWeek))
                     if (checkInNowPending) checkInNow() else offerCurrentClass()
                 }
             } catch (e: SessionExpiredException) {
                 val message = unauthorized()
                 if (message != null) _state.update { it.copy(loading = false, error = message) }
             } catch (e: PortalException) {
-                _state.update { if (it.weekStart == weekStart) it.copy(loading = false, error = e.text) else it }
+                _state.update { if (it.weeks == shown) it.copy(loading = false, error = e.text) else it }
             } catch (e: IOException) {
-                _state.update { if (it.weekStart == weekStart) it.copy(loading = false, error = OFFLINE_MESSAGE) else it }
+                _state.update { if (it.weeks == shown) it.copy(loading = false, error = OFFLINE_MESSAGE) else it }
             }
         }
     }

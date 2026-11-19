@@ -158,6 +158,15 @@
     <string name="schedule_today">Today</string>
     <string name="schedule_previous_week">Previous week</string>
     <string name="schedule_next_week">Next week</string>
+    <string name="schedule_previous_month">Previous month</string>
+    <string name="schedule_next_month">Next month</string>
+    <string name="schedule_show_month">Show month</string>
+    <string name="schedule_show_week">Show week</string>
+    <string name="schedule_has_classes">Classes</string>
+    <plurals name="schedule_class_count">
+        <item quantity="one">%d class</item>
+        <item quantity="other">%d classes</item>
+    </plurals>
     <string name="schedule_week">%1$s – %2$s %3$d</string>
     <string name="schedule_no_classes">No classes this day.</string>
     <string name="schedule_room">Room %s</string>
@@ -179,12 +188,16 @@
     <string name="grades_change_program">Change program</string>
     <string name="grades_selected">Selected</string>
     <string name="grades_new">New grades</string>
+    <plurals name="grades_new_count">
+        <item quantity="one">%d new</item>
+        <item quantity="other">%d new</item>
+    </plurals>
     <string name="grades_owed">Owed courses</string>
     <string name="grades_cumulative_gpa">Cumulative GPA</string>
     <string name="grades_average">Average</string>
     <string name="grades_credits_earned_of">%1$s of %2$s credits earned</string>
     <string name="grades_credits_earned">%s credits earned</string>
-    <string name="grades_credits_taken">%s taken</string>
+    <string name="grades_credits_taken">%s credits taken</string>
     <string name="grades_credits">%s credits</string>
     <string name="grades_semester">Semester %s</string>
     <string name="grades_term_average">Average %s / 4</string>
@@ -208,10 +221,8 @@
     <string name="courses_hide">Hide subjects</string>
     <string name="courses_not_signed_in">Not signed in to %s</string>
     <string name="courses_sign_in">Sign in</string>
-    <string name="courses_missing">Missing</string>
-    <string name="courses_missing_count">Missing (%d)</string>
+    <string name="courses_missing">Missing work</string>
     <string name="courses_nothing_missing">Nothing missing</string>
-    <string name="courses_nothing_missing_detail">Everything past its due date has been turned in.</string>
     <string name="courses_subjects">Subjects</string>
     <string name="courses_no_subjects">You have no subjects on EduX, the LMS or E-Learning yet.</string>
     <string name="courses_all_hidden">You\'ve hidden all your subjects.</string>

@@ -22,7 +22,6 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +53,7 @@ import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.chat.ChatMessage
 import com.ernestnguyen.cmcu.edux.data.chat.tutorText
 import com.ernestnguyen.cmcu.edux.ui.ChatRoute
+import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.edux.ui.common.Markdown
 import com.ernestnguyen.cmcu.ui.common.MessageState
@@ -139,7 +139,7 @@ private fun Bubble(message: ChatMessage) {
             }
         }
     } else if (message.content.isEmpty() && !message.done) {
-        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        LoadingLogo(Modifier.size(20.dp))
     } else {
         // Replies saved by the website are already relabelled; streaming ones aren't yet.
         Markdown(tutorText(message.content), Modifier.fillMaxWidth())

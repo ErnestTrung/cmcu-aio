@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +60,7 @@ import com.ernestnguyen.cmcu.elearning.data.MaterialBlock
 import com.ernestnguyen.cmcu.elearning.data.net.ELEARNING_HOST
 import com.ernestnguyen.cmcu.elearning.data.net.ElearningJson
 import com.ernestnguyen.cmcu.elearning.data.parseMaterial
+import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.ui.common.MessageState
 import com.ernestnguyen.cmcu.ui.common.UiText
@@ -217,7 +217,7 @@ private fun EmbedCard(embed: MaterialBlock.Embed, downloading: Boolean, onClick:
             headlineContent = { Text(label) },
             supportingContent = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             trailingContent = {
-                if (downloading) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                if (downloading) LoadingLogo(Modifier.size(24.dp))
                 else Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
             },
         )

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -65,6 +64,7 @@ import com.ernestnguyen.cmcu.elearning.data.lecturePlayerUrl
 import com.ernestnguyen.cmcu.elearning.data.net.ElearningJson
 import com.ernestnguyen.cmcu.elearning.data.net.SITE_URL
 import com.ernestnguyen.cmcu.ui.common.Centered
+import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import com.ernestnguyen.cmcu.ui.common.UiText
 import com.ernestnguyen.cmcu.ui.common.resolve
 import com.ernestnguyen.cmcu.ui.common.unreachable
@@ -244,7 +244,7 @@ fun LectureScreen(app: ElearningContainer, route: ElearningLectureRoute, onBack:
                     }
                 }
             }
-            else -> Centered { CircularProgressIndicator() }
+            else -> Centered { LoadingLogo() }
         }
         FilledTonalIconButton(
             onClick = onBack,

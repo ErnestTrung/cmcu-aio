@@ -5,18 +5,22 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Grading
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.automirrored.outlined.Grading
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,9 +82,9 @@ object GradesRoute
 object SettingsRoute
 
 private enum class Tab(@param:StringRes val label: Int, val icon: ImageVector, val route: Any) {
-    Schedule(R.string.tab_schedule, Icons.Filled.CalendarMonth, ScheduleRoute),
-    Grades(R.string.tab_grades, Icons.AutoMirrored.Filled.Grading, GradesRoute),
-    Courses(R.string.tab_courses, Icons.Filled.School, CoursesGraph),
+    Schedule(R.string.tab_schedule, Icons.Outlined.CalendarMonth, ScheduleRoute),
+    Grades(R.string.tab_grades, Icons.AutoMirrored.Outlined.Grading, GradesRoute),
+    Courses(R.string.tab_courses, Icons.Outlined.School, CoursesGraph),
 }
 
 /** Where tapping a reminder of this kind leads. */
@@ -164,11 +169,13 @@ fun CmcuNavHost(
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            if (onTabRoot) {
-                NavigationBar {
+            if (onTabRoot) Column {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     for (tab in Tab.entries) {
+                        val selected = destination.hierarchy.any { it.hasRoute(tab.route::class) }
                         NavigationBarItem(
-                            selected = destination.hierarchy.any { it.hasRoute(tab.route::class) },
+                            selected = selected,
                             onClick = { nav.openTab(tab) },
                             icon = {
                                 if (tab == Tab.Courses && missingCount > 0) {
@@ -179,7 +186,12 @@ fun CmcuNavHost(
                                     Icon(tab.icon, contentDescription = null)
                                 }
                             },
-                            label = { Text(stringResource(tab.label)) },
+                            label = { Text(stringResource(tab.label), fontWeight = if (selected) FontWeight.Bold else null) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                indicatorColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                            ),
                         )
                     }
                 }

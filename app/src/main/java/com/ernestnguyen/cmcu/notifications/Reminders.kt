@@ -2,7 +2,6 @@ package com.ernestnguyen.cmcu.notifications
 
 import androidx.annotation.StringRes
 import com.ernestnguyen.cmcu.R
-import com.ernestnguyen.cmcu.courses.matchKey
 import com.ernestnguyen.cmcu.elearning.data.ItemStatus
 import com.ernestnguyen.cmcu.elearning.data.itemStatus
 import com.ernestnguyen.cmcu.elearning.data.itemWindow
@@ -26,13 +25,6 @@ private const val CLASS_LEAD_MINUTES = 3 * 60
 
 /** How long before E-Learning's week closes the student hears it isn't done: Friday, for weeks closing at the end of Sunday. */
 private val ELEARNING_LEAD: Duration = Duration.ofDays(3)
-
-/**
- * The attendance note once the teacher has confirmed a student gave no keyword or the wrong one, in
- * [matchKey] form. The other notes are "Có mặt" and the excused "Vắng mặt có phép"; before the
- * teacher confirms there's none, whether or not the student checked in.
- */
-private const val ABSENT = "vắng mặt"
 
 /** Each is a notification channel, so the student can turn them off one by one in the system's settings. */
 enum class ReminderKind(@param:StringRes val channelName: Int) {
@@ -68,7 +60,7 @@ internal fun scheduleReminders(entries: List<ScheduleEntry>, now: LocalDateTime,
             entry.startMinutes in (minute + 1)..(minute + CLASS_LEAD_MINUTES) ->
                 Reminder("class:$session", ReminderKind.Class, UiText(R.string.reminder_class, entry.subject, entry.startTime))
             // shortcut: only today's classes are looked at, so an absence confirmed on a later day goes unannounced; look back a few days, with wording to match, if teachers often confirm late.
-            matchKey(entry.attendance.orEmpty()) == ABSENT ->
+            entry.attended == false ->
                 Reminder("missed:$session", ReminderKind.Attendance, UiText(R.string.reminder_missed_check_in, entry.subject))
             else -> null
         }
