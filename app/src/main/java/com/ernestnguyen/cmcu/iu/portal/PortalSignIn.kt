@@ -5,22 +5,25 @@ import android.webkit.WebView
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.auth.SiteSignIn
 import com.ernestnguyen.cmcu.ui.common.UiText
+import com.ernestnguyen.cmcu.ui.common.unreachable
+import com.ernestnguyen.cmcu.ui.common.userText
+import java.io.IOException
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-private const val LOGIN_PATH = "/congthongtin/login.aspx"
-private const val LOGIN_URL = "$PORTAL_ORIGIN$LOGIN_PATH"
-private const val PROBE_INTERVAL_MS = 700L
+private const val LOGIN_PATH = "/sinhvien/login/sinhvien"
 
-/** How many probes to wait for the menu (and its "Lịch cá nhân" id) once a token exists. */
-private const val MENU_WAIT_PROBES = 15
+/** Microsoft's redirect URI for the portal: the old portal's login page, which sets its `.Auth` cookie and sends the browser on. */
+private const val MICROSOFT_RETURN_PATH = "/congthongtin/login.aspx"
 
-/** login.aspx offers the portal's own password form too; this takes its Microsoft link instead. */
+/** Tries to wait out the WebView's cookie store catching up with the redirect that carried `.Auth`. */
+private const val START_ATTEMPTS = 3
+private const val START_RETRY_MS = 500L
+
+/** The login page offers a password form too; this takes its Microsoft link instead. */
 private const val FOLLOW_MICROSOFT_JS = """
 (function () {
   var link = document.querySelector('a[href*="login.microsoftonline.com"]');
@@ -29,118 +32,52 @@ private const val FOLLOW_MICROSOFT_JS = """
 """
 
 /**
- * Reads the session the portal's own `AFG()` puts on `edu.system` after Microsoft sign-in,
- * plus the ids of the "Lịch cá nhân" and grades entries from the menu list `getlistByUser_ChucNang` loads.
+ * Signs in to the student site the way its login page does: Microsoft sends the WebView back to the
+ * old portal's login page, which sets `.Auth`, and the site's bridge turns that into a session.
+ * The page the old portal moves on to is never loaded.
  */
-private const val PROBE_JS = """
-(function () {
-  try {
-    var s = (typeof edu !== 'undefined' && edu) ? edu.system : null;
-    if (!s || !s.tokenJWT || !s.userId) return null;
-    var list = s.dtChucNang || [], match = null, grades = null;
-    for (var i = 0; i < list.length; i++) {
-      var file = String(list[i].DUONGDANFILE || '').toLowerCase();
-      var name = String(list[i].TENCHUCNANG || '').toLowerCase();
-      if (match === null && (file.indexOf('lichhoc') >= 0 || name.indexOf('lịch cá nhân') >= 0)) match = list[i].ID;
-      if (grades === null && (file.indexOf('diemhoc') >= 0 || name.indexOf('kết quả học tập') >= 0 || name.indexOf('điểm học') >= 0)) grades = list[i].ID;
-    }
-    return JSON.stringify({
-      token: s.tokenJWT, userId: s.userId, clientIP: s.clientIP || '',
-      chucNangId: match, gradesChucNangId: grades, currentChucNangId: s.strChucNang_Id || '', menuLoaded: list.length > 0
-    });
-  } catch (e) { return null; }
-})();
-"""
-
-private class Probe(
-    val token: String,
-    val userId: String,
-    val clientIp: String,
-    val chucNangId: String?,
-    val gradesChucNangId: String?,
-    val currentChucNangId: String,
-    val menuLoaded: Boolean,
-)
-
-/** Signs in to the student portal through its Microsoft link and stores the session its pages end up with. */
-class PortalSignIn(private val store: SessionStore) : SiteSignIn {
+class PortalSignIn(private val store: SessionStore, private val api: PortalApi) : SiteSignIn {
     override val siteName = "IU portal"
     override val displayName = R.string.site_portal
 
     override fun start(web: WebView, scope: CoroutineScope, finish: (failure: UiText?) -> Unit): SiteSignIn.Attempt {
-        val attempt = object : SiteSignIn.Attempt {
-            var done = false
+        web.loadUrl(PORTAL_ORIGIN + LOGIN_PATH)
+        return object : SiteSignIn.Attempt {
             var followedMicrosoft = false
+            var check: Job? = null
+
+            override fun intercept(url: Uri): Boolean {
+                // Microsoft's return is part of the round trip; any other portal page after it means it's over.
+                if (!followedMicrosoft || url.host != PORTAL_HOST || url.path.equals(MICROSOFT_RETURN_PATH, ignoreCase = true)) return false
+                if (check == null) check = scope.launch { finish(startSession()) }
+                return true
+            }
 
             override fun pageFinished(web: WebView, url: Uri) {
-                // Microsoft posts back to login.aspx too, so the link is only taken the first time.
-                if (done || followedMicrosoft || !url.path.orEmpty().equals(LOGIN_PATH, ignoreCase = true)) return
+                if (followedMicrosoft || url.host != PORTAL_HOST || url.path != LOGIN_PATH) return
                 followedMicrosoft = true
                 web.evaluateJavascript(FOLLOW_MICROSOFT_JS, null)
             }
 
             override fun cancel() {
-                done = true
-            }
-        }
-        startSessionProbe(web, cancelled = { attempt.done }) { session ->
-            attempt.done = true
-            store.save(session)
-            finish(null)
-        }
-        web.loadUrl(LOGIN_URL)
-        return attempt
-    }
-}
-
-/** Polls the page until the portal has a signed-in session, then reports it once. */
-private fun startSessionProbe(webView: WebView, cancelled: () -> Boolean, onFound: (Session) -> Unit) {
-    var probesWithToken = 0
-    lateinit var tick: Runnable
-    tick = Runnable {
-        // Posted runnables only run once the view is attached; stop for good after it is released.
-        if (cancelled() || !webView.isAttachedToWindow) return@Runnable
-        webView.evaluateJavascript(PROBE_JS) { raw ->
-            if (cancelled()) return@evaluateJavascript
-            val probe = parseProbe(raw)
-            when {
-                probe == null -> webView.postDelayed(tick, PROBE_INTERVAL_MS)
-                (probe.menuLoaded && probe.chucNangId != null) || probesWithToken >= MENU_WAIT_PROBES -> onFound(
-                    Session(
-                        token = probe.token,
-                        userId = probe.userId,
-                        chucNangId = probe.chucNangId ?: probe.currentChucNangId,
-                        portalIp = probe.clientIp,
-                        gradesChucNangId = probe.gradesChucNangId.orEmpty(),
-                    )
-                )
-                else -> {
-                    probesWithToken++
-                    webView.postDelayed(tick, PROBE_INTERVAL_MS)
-                }
+                check?.cancel()
             }
         }
     }
-    webView.post(tick)
-}
 
-/** `evaluateJavascript` hands back the script's return value JSON-encoded, so the payload is a JSON string inside JSON. */
-private fun parseProbe(raw: String?): Probe? {
-    if (raw == null || raw == "null") return null
-    return try {
-        val payload = (Json.parseToJsonElement(raw) as? JsonPrimitive)?.contentOrNull ?: return null
-        val obj = Json.parseToJsonElement(payload) as? JsonObject ?: return null
-        fun field(key: String) = (obj[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
-        Probe(
-            token = field("token") ?: return null,
-            userId = field("userId") ?: return null,
-            clientIp = field("clientIP").orEmpty(),
-            chucNangId = field("chucNangId"),
-            gradesChucNangId = field("gradesChucNangId"),
-            currentChucNangId = field("currentChucNangId").orEmpty(),
-            menuLoaded = (obj["menuLoaded"] as? JsonPrimitive)?.booleanOrNull == true,
-        )
-    } catch (e: SerializationException) {
-        null
+    private suspend fun startSession(): UiText? {
+        repeat(START_ATTEMPTS) { attempt ->
+            try {
+                api.startSession()
+                store.save(Session(UUID.randomUUID().toString()))
+                return null
+            } catch (e: PortalException) {
+                if (attempt == START_ATTEMPTS - 1) return e.text
+                delay(START_RETRY_MS)
+            } catch (e: IOException) {
+                return e.userText(unreachable(R.string.site_portal))
+            }
+        }
+        return null
     }
 }

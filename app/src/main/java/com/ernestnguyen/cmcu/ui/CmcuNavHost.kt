@@ -114,7 +114,7 @@ fun CmcuNavHost(
     val elearningState by app.elearning.session.state.collectAsStateWithLifecycle()
     val missing by app.lms.repository.missing.collectAsStateWithLifecycle()
     // A portal session that turns up after launch came from signing in, not from storage.
-    val storedIuToken = remember { app.iuSessions.session.value?.token }
+    val storedIuSession = remember { app.iuSessions.session.value }
     var signingIn by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { app.edux.session.refresh() }
     // For the Courses tab's badge, before the tab itself is ever opened.
@@ -212,7 +212,7 @@ fun CmcuNavHost(
                     else -> ScheduleTab(
                         app,
                         session,
-                        freshSignIn = session.token != storedIuToken,
+                        freshSignIn = session != storedIuSession,
                         checkInRequested = checkInRequested,
                         onCheckInRequestHandled = onCheckInRequestHandled,
                         onOpenSettings = openSettings,
@@ -222,7 +222,7 @@ fun CmcuNavHost(
             composable<GradesRoute> {
                 when (val session = iuSession) {
                     null -> MicrosoftSignInScreen(listOf(app.iuSignIn))
-                    else -> GradesTab(app, session, freshSignIn = session.token != storedIuToken, onOpenSettings = openSettings)
+                    else -> GradesTab(app, session, freshSignIn = session != storedIuSession, onOpenSettings = openSettings)
                 }
             }
             coursesGraph(app, nav, onOpenSettings = openSettings)
@@ -251,8 +251,8 @@ private fun ScheduleTab(
     onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current.applicationContext
-    val viewModel = viewModel(key = session.token) {
-        ScheduleViewModel(app.portalApi(session), fallbackIp = session.portalIp, freshSignIn = freshSignIn) { weekStart, entries ->
+    val viewModel = viewModel(key = session.id) {
+        ScheduleViewModel(app.portal, freshSignIn = freshSignIn) { weekStart, entries ->
             app.scheduleCache.save(weekStart, entries)
             CheckInWidget.refresh(context)
         }
@@ -269,8 +269,8 @@ private fun ScheduleTab(
 
 @Composable
 private fun GradesTab(app: AppContainer, session: IuSession, freshSignIn: Boolean, onOpenSettings: () -> Unit) {
-    val viewModel = viewModel(key = session.token) {
-        GradesViewModel(app.portalApi(session), freshSignIn = freshSignIn)
+    val viewModel = viewModel(key = session.id) {
+        GradesViewModel(app.portal, freshSignIn = freshSignIn)
     }
     GradesScreen(
         viewModel = viewModel,

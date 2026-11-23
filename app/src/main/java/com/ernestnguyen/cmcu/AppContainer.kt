@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import android.webkit.CookieManager
-import android.webkit.WebSettings
 import android.webkit.WebStorage
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationManagerCompat
@@ -17,14 +16,16 @@ import com.ernestnguyen.cmcu.elearning.data.ElearningSignIn
 import com.ernestnguyen.cmcu.iu.portal.PortalApi
 import com.ernestnguyen.cmcu.iu.portal.PortalSignIn
 import com.ernestnguyen.cmcu.iu.portal.ScheduleCache
-import com.ernestnguyen.cmcu.iu.portal.Session
 import com.ernestnguyen.cmcu.iu.portal.SessionStore
 import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
 import com.ernestnguyen.cmcu.lms.LmsContainer
 import com.ernestnguyen.cmcu.lms.data.LmsSignIn
+import com.ernestnguyen.cmcu.lms.data.net.WebViewCookieJar
 import com.ernestnguyen.cmcu.notifications.ReminderJob
 import com.ernestnguyen.cmcu.notifications.SentReminders
 import com.ernestnguyen.cmcu.settings.AppSettings
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
 
 class AppContainer(private val context: Context) {
     val edux = EduxContainer(context)
@@ -35,14 +36,19 @@ class AppContainer(private val context: Context) {
     val hiddenSubjects = HiddenSubjects(context)
     val settings = AppSettings(context)
     val sentReminders = SentReminders(context)
+    val portal = PortalApi(
+        OkHttpClient.Builder()
+            .cookieJar(WebViewCookieJar())
+            .followRedirects(false)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+    )
 
-    val iuSignIn = PortalSignIn(iuSessions)
+    val iuSignIn = PortalSignIn(iuSessions, portal)
     val eduxSignIn = EduxSignIn(edux.session)
     val lmsSignIn = LmsSignIn(lms.session)
     val elearningSignIn = ElearningSignIn(elearning.session)
-
-    fun portalApi(session: Session) =
-        PortalApi(session, WebSettings.getDefaultUserAgent(context)) { url -> CookieManager.getInstance().getCookie(url) }
 
     /** Signs out of every site and Microsoft too, so the next sign-in asks for the account again. */
     suspend fun signOut() {

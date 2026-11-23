@@ -143,7 +143,6 @@
     <string name="portal_rejected_sign_in">Cổng thông tin từ chối lần đăng nhập này. Hãy thử lại, hoặc đăng xuất rồi đăng nhập lại.</string>
     <string name="portal_error_unexpected">Cổng thông tin trả lời không như mong đợi.</string>
     <string name="portal_error_rejected">Cổng thông tin từ chối yêu cầu.</string>
-    <string name="portal_error_unreadable">Không đọc được phản hồi của cổng thông tin.</string>
 
     <!-- Schedule. -->
     <string name="schedule_checked_in">Đã điểm danh.</string>
@@ -170,9 +169,6 @@
     <string name="schedule_no_calendar_app">Điện thoại không có ứng dụng lịch nào</string>
     <string name="schedule_exam_event">Thi %s</string>
     <string name="schedule_keyword">Từ khóa điểm danh</string>
-    <string name="schedule_ip">IP giảng viên sẽ thấy: %s</string>
-    <string name="schedule_ip_looking_up">IP giảng viên sẽ thấy: đang tìm…</string>
-    <string name="schedule_ip_unknown">IP giảng viên sẽ thấy: không rõ</string>
     <string name="schedule_check_in">Điểm danh</string>
 
     <!-- Grades. -->

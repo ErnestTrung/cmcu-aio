@@ -23,6 +23,7 @@ class ScheduleCache(context: Context) {
 
     private companion object {
         const val KEY_WEEK_START = "week_start"
-        const val KEY_ENTRIES = "entries"
+        // Not "entries", where weeks in the old portal's row shape are stored.
+        const val KEY_ENTRIES = "events"
     }
 }

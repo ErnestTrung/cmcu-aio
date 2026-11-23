@@ -87,8 +87,8 @@ class ReminderJob : JobService() {
         val zone = ZoneId.systemDefault()
         val hidden = app.hiddenSubjects.ids.value
 
-        app.iuSessions.session.value?.let { session ->
-            val portal = app.portalApi(session)
+        if (app.iuSessions.session.value != null) {
+            val portal = app.portal
             attempt("schedule") {
                 // Six days ahead, so a weekday name can only mean one date.
                 post(scheduleReminders(portal.weekSchedule(today, today.plusDays(6)), now, resources.configuration.locales[0]))

@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.iu.portal.PortalApi
 import com.ernestnguyen.cmcu.iu.portal.PortalException
-import com.ernestnguyen.cmcu.iu.portal.PublicIp
 import com.ernestnguyen.cmcu.iu.portal.ScheduleEntry
 import com.ernestnguyen.cmcu.iu.portal.SessionExpiredException
 import com.ernestnguyen.cmcu.iu.portal.currentClass
@@ -61,8 +60,6 @@ data class CheckInUiState(
     val entry: ScheduleEntry,
     /** Opened by itself for the class happening now, so the keyword field takes focus straight away. */
     val focusKeyword: Boolean = false,
-    /** IP that will be reported; null while it is being looked up, blank if unknown. */
-    val ip: String? = null,
     val sending: Boolean = false,
     val result: UiText? = null,
     val succeeded: Boolean = false,
@@ -70,7 +67,6 @@ data class CheckInUiState(
 
 class ScheduleViewModel(
     private val api: PortalApi,
-    private val fallbackIp: String,
     /** The session comes straight from sign-in rather than from storage. */
     private val freshSignIn: Boolean = false,
     /** Receives the current week whenever it loads, for the home-screen widget. */
@@ -166,13 +162,6 @@ class ScheduleViewModel(
 
     private fun showCheckIn(entry: ScheduleEntry, focusKeyword: Boolean) {
         _checkIn.value = CheckInUiState(entry, focusKeyword = focusKeyword)
-        if (entry.isExam) return
-        viewModelScope.launch {
-            val ip = PublicIp.lookup() ?: fallbackIp
-            _checkIn.update { current ->
-                if (current?.entry?.id == entry.id && current.ip == null) current.copy(ip = ip) else current
-            }
-        }
     }
 
     fun dismissCheckIn() {
@@ -184,17 +173,16 @@ class ScheduleViewModel(
         if (current.sending || current.entry.isExam || keyword.isBlank()) return
         _checkIn.value = current.copy(sending = true, result = null)
         viewModelScope.launch {
-            val ip = current.ip ?: PublicIp.lookup() ?: fallbackIp
             val outcome = try {
-                val message = api.checkIn(current.entry, keyword.trim(), ip)
+                val message = api.checkIn(current.entry, keyword.trim())
                 sessionAccepted = true
-                current.copy(ip = ip, sending = false, result = message, succeeded = true)
+                current.copy(sending = false, result = message, succeeded = true)
             } catch (e: SessionExpiredException) {
-                unauthorized()?.let { current.copy(ip = ip, sending = false, result = it, succeeded = false) }
+                unauthorized()?.let { current.copy(sending = false, result = it, succeeded = false) }
             } catch (e: PortalException) {
-                current.copy(ip = ip, sending = false, result = e.text, succeeded = false)
+                current.copy(sending = false, result = e.text, succeeded = false)
             } catch (e: IOException) {
-                current.copy(ip = ip, sending = false, result = OFFLINE_MESSAGE, succeeded = false)
+                current.copy(sending = false, result = OFFLINE_MESSAGE, succeeded = false)
             }
             _checkIn.update { if (it?.entry?.id == current.entry.id) outcome else it }
             if (outcome?.succeeded == true) load(force = true)

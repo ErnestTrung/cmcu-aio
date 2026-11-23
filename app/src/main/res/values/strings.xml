@@ -148,7 +148,6 @@
     <string name="portal_rejected_sign_in">The portal turned down this sign-in. Try again, or sign out and back in.</string>
     <string name="portal_error_unexpected">Unexpected response from the portal.</string>
     <string name="portal_error_rejected">The portal rejected the request.</string>
-    <string name="portal_error_unreadable">Couldn\'t read the portal\'s response.</string>
 
     <!-- Schedule. -->
     <string name="schedule_checked_in">Checked in.</string>
@@ -176,9 +175,6 @@
     <string name="schedule_no_calendar_app">No calendar app on this phone</string>
     <string name="schedule_exam_event">%s exam</string>
     <string name="schedule_keyword">Attendance keyword</string>
-    <string name="schedule_ip">IP shown to the lecturer: %s</string>
-    <string name="schedule_ip_looking_up">IP shown to the lecturer: looking up…</string>
-    <string name="schedule_ip_unknown">IP shown to the lecturer: unknown</string>
     <string name="schedule_check_in">Check in</string>
 
     <!-- Grades. -->

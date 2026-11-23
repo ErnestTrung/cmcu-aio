@@ -29,7 +29,7 @@ class CheckInSheetTest {
     fun keywordFieldTakesFocusWhenOpenedForTheCurrentClass() {
         compose.setContent {
             CmcuTheme {
-                CheckInSheet(CheckInUiState(sampleEntry(), focusKeyword = true, ip = ""), onSubmit = {}, onDismiss = {})
+                CheckInSheet(CheckInUiState(sampleEntry(), focusKeyword = true), onSubmit = {}, onDismiss = {})
             }
         }
         compose.waitUntil(timeoutMillis = 5_000) {
@@ -41,7 +41,7 @@ class CheckInSheetTest {
     fun keywordFieldStaysUnfocusedWhenOpenedByHand() {
         compose.setContent {
             CmcuTheme {
-                CheckInSheet(CheckInUiState(sampleEntry(), focusKeyword = false, ip = ""), onSubmit = {}, onDismiss = {})
+                CheckInSheet(CheckInUiState(sampleEntry(), focusKeyword = false), onSubmit = {}, onDismiss = {})
             }
         }
         compose.waitForIdle()

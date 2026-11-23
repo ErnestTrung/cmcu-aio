@@ -521,15 +521,6 @@ internal fun CheckInSheet(
                     keyboard?.show()
                 }
             }
-            Text(
-                when {
-                    state.ip == null -> stringResource(R.string.schedule_ip_looking_up)
-                    state.ip.isBlank() -> stringResource(R.string.schedule_ip_unknown)
-                    else -> stringResource(R.string.schedule_ip, state.ip)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             Button(
                 onClick = { onSubmit(keyword) },
                 enabled = keyword.isNotBlank() && !state.sending,

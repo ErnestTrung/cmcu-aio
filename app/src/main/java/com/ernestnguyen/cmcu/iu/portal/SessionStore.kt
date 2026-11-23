@@ -14,25 +14,14 @@ class SessionStore(context: Context) {
     /** The stored session as this instance last saved or cleared it; null when signed out. */
     val session: StateFlow<Session?> = _session.asStateFlow()
 
-    fun load(): Session? {
-        val token = prefs.getString(KEY_TOKEN, null) ?: return null
-        val userId = prefs.getString(KEY_USER_ID, null) ?: return null
-        return Session(
-            token = token,
-            userId = userId,
-            chucNangId = prefs.getString(KEY_CHUC_NANG_ID, null).orEmpty(),
-            portalIp = prefs.getString(KEY_PORTAL_IP, null).orEmpty(),
-            gradesChucNangId = prefs.getString(KEY_GRADES_CHUC_NANG_ID, null).orEmpty(),
-        )
-    }
+    /** Sessions from the old portal, stored under other keys, read as signed out, so the student site gets signed in to. */
+    fun load(): Session? = prefs.getString(KEY_ID, null)?.let(::Session)
 
     fun save(session: Session) {
         prefs.edit {
-            putString(KEY_TOKEN, session.token)
-            putString(KEY_USER_ID, session.userId)
-            putString(KEY_CHUC_NANG_ID, session.chucNangId)
-            putString(KEY_PORTAL_IP, session.portalIp)
-            putString(KEY_GRADES_CHUC_NANG_ID, session.gradesChucNangId)
+            // Drops whatever an old-portal session left.
+            clear()
+            putString(KEY_ID, session.id)
         }
         _session.value = session
     }
@@ -43,10 +32,6 @@ class SessionStore(context: Context) {
     }
 
     private companion object {
-        const val KEY_TOKEN = "token"
-        const val KEY_USER_ID = "user_id"
-        const val KEY_CHUC_NANG_ID = "chuc_nang_id"
-        const val KEY_PORTAL_IP = "portal_ip"
-        const val KEY_GRADES_CHUC_NANG_ID = "grades_chuc_nang_id"
+        const val KEY_ID = "site_session_id"
     }
 }

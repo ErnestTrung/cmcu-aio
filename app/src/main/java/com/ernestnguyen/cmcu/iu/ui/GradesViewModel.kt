@@ -67,11 +67,12 @@ class GradesViewModel(
     }
 
     fun openCourse(course: CourseGrade) {
+        val programId = _state.value.programId ?: return
         _course.value = ComponentScoresUiState(course, attempts = componentScores[course.id])
         if (course.id in componentScores) return
         viewModelScope.launch {
             val outcome = try {
-                val attempts = api.componentScores(course.id)
+                val attempts = api.componentScores(programId, course.id)
                 sessionAccepted = true
                 componentScores[course.id] = attempts
                 ComponentScoresUiState(course, attempts = attempts)

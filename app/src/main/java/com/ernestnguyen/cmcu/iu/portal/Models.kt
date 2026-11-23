@@ -17,32 +17,23 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** What the app keeps from the portal's `edu.system` after sign-in. */
-data class Session(
-    val token: String,
-    val userId: String,
-    /** `strChucNang_Id` of the "Lịch cá nhân" menu entry; the portal sends it with every call from that page. */
-    val chucNangId: String,
-    /** IP the portal recorded at sign-in; used only when a fresh lookup fails. */
-    val portalIp: String,
-    /** `strChucNang_Id` of the grades ("diemhoc") menu entry; blank for sessions stored before grades, or if the menu had none. */
-    val gradesChucNangId: String = "",
-) {
-    /** What the grades page's calls carry as `strChucNang_Id`. */
-    val gradesFunctionId: String get() = gradesChucNangId.ifEmpty { chucNangId }
-}
+/**
+ * A sign-in to the student site. The session itself is the site's cookies in the WebView's store,
+ * which every call sends; [id] tells one sign-in from the next.
+ */
+data class Session(val id: String)
 
-/** One row of `LayDSLichCaNhan`. Raw strings are kept where check-in echoes them back. */
+/** One event of the site's timetable. Raw strings are kept where check-in echoes them back. */
 data class ScheduleEntry(
     val id: String,
-    /** `IDLOPHOCPHAN`, sent as `strDiem_DanhSach_Id` on check-in. */
+    /** `classId`, sent as `classListId` on check-in. */
     val classSectionId: String,
     val subject: String,
     val classSection: String?,
     val room: String?,
     val lecturer: String?,
     val date: LocalDate,
-    /** `NGAYHOC` exactly as the portal returned it. */
+    /** `date` exactly as the site returned it. */
     val dateText: String,
     val startHour: String,
     val startMinute: String,
@@ -52,7 +43,7 @@ data class ScheduleEntry(
     val lastPeriod: String?,
     val isExam: Boolean,
     val examShift: String?,
-    /** `THONGTINCHUYENCAN`, the attendance note the portal shows next to the session. */
+    /** `attendanceInfo`, the attendance note the site shows next to the session. */
     val attendance: String?,
 ) {
     val startTime: String get() = clock(startHour, startMinute)
@@ -114,24 +105,24 @@ internal fun decodeSchedule(text: String): List<ScheduleEntry> = try {
     emptyList()
 }
 
-/** Back to the portal's row shape, so a stored week reads in through [parseSchedule] unchanged. */
+/** Back to the site's event shape, so a stored week reads in through [parseSchedule] unchanged. */
 private fun ScheduleEntry.toPortalJson(): JsonObject = buildJsonObject {
-    put("ID", id)
-    put("IDLOPHOCPHAN", classSectionId)
-    put("TENHOCPHAN", subject)
-    put("TENLOPHOCPHAN", classSection)
-    put("TENPHONGHOC", room)
-    put("GIANGVIEN", lecturer)
-    put("NGAYHOC", dateText)
-    put("GIOBATDAU", startHour)
-    put("PHUTBATDAU", startMinute)
-    put("GIOKETTHUC", endHour)
-    put("PHUTKETTHUC", endMinute)
-    put("TIETBATDAU", firstPeriod)
-    put("TIETKETTHUC", lastPeriod)
-    put("PHANLOAI", if (isExam) "LICHTHI" else null)
-    put("CATHI", examShift)
-    put("THONGTINCHUYENCAN", attendance)
+    put("id", id)
+    put("classId", classSectionId)
+    put("type", if (isExam) "exam" else "class")
+    put("date", dateText)
+    put("subjectName", subject)
+    put("className", classSection)
+    put("roomName", room)
+    put("teacher", lecturer)
+    put("startHour", startHour)
+    put("startMinute", startMinute)
+    put("endHour", endHour)
+    put("endMinute", endMinute)
+    put("startPeriod", firstPeriod)
+    put("endPeriod", lastPeriod)
+    put("examSession", examShift)
+    put("attendanceInfo", attendance)
 }
 
 internal val PORTAL_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
@@ -143,8 +134,8 @@ internal fun parseSchedule(data: JsonElement?): List<ScheduleEntry> =
         .sortedWith(compareBy({ it.date }, { it.startMinutes }))
 
 private fun JsonObject.toScheduleEntry(): ScheduleEntry? {
-    val id = text("ID") ?: return null
-    val dateText = text("NGAYHOC") ?: return null
+    val id = text("id") ?: return null
+    val dateText = text("date") ?: return null
     val date = try {
         LocalDate.parse(dateText, LENIENT_DATE)
     } catch (e: DateTimeParseException) {
@@ -152,26 +143,26 @@ private fun JsonObject.toScheduleEntry(): ScheduleEntry? {
     }
     return ScheduleEntry(
         id = id,
-        classSectionId = text("IDLOPHOCPHAN").orEmpty(),
-        subject = text("TENHOCPHAN") ?: text("DANGKY_LOPHOCPHAN_TEN") ?: "—",
-        classSection = text("TENLOPHOCPHAN"),
-        room = text("TENPHONGHOC") ?: text("PHONGHOC_TEN"),
-        lecturer = text("GIANGVIEN"),
+        classSectionId = text("classId").orEmpty(),
+        subject = text("subjectName") ?: "—",
+        classSection = text("className"),
+        room = text("roomName"),
+        lecturer = text("teacher"),
         date = date,
         dateText = dateText,
-        startHour = text("GIOBATDAU") ?: "0",
-        startMinute = text("PHUTBATDAU") ?: "0",
-        endHour = text("GIOKETTHUC") ?: "0",
-        endMinute = text("PHUTKETTHUC") ?: "0",
-        firstPeriod = text("TIETBATDAU"),
-        lastPeriod = text("TIETKETTHUC"),
-        isExam = text("PHANLOAI") == "LICHTHI",
-        examShift = text("CATHI"),
-        attendance = text("THONGTINCHUYENCAN"),
+        startHour = text("startHour") ?: "0",
+        startMinute = text("startMinute") ?: "0",
+        endHour = text("endHour") ?: "0",
+        endMinute = text("endMinute") ?: "0",
+        firstPeriod = text("startPeriod"),
+        lastPeriod = text("endPeriod"),
+        isExam = text("type") == "exam",
+        examShift = text("examSession"),
+        attendance = text("attendanceInfo"),
     )
 }
 
-/** Field value as the portal's JavaScript would stringify it (numbers lose a trailing ".0"). */
+/** Field value as JavaScript would stringify it (numbers lose a trailing ".0"). */
 internal fun JsonObject.text(key: String): String? {
     val value = this[key] as? JsonPrimitive ?: return null
     if (value is JsonNull) return null
