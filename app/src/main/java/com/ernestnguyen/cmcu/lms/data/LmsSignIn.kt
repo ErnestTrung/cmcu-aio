@@ -1,6 +1,7 @@
 package com.ernestnguyen.cmcu.lms.data
 
 import android.net.Uri
+import android.webkit.CookieManager
 import android.webkit.WebView
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.auth.SiteSignIn
@@ -33,6 +34,10 @@ class LmsSignIn(private val session: LmsSession) : SiteSignIn {
     override val displayName = R.string.site_lms
 
     override fun start(web: WebView, scope: CoroutineScope, finish: (failure: UiText?) -> Unit): SiteSignIn.Attempt {
+        // Signing in anywhere else ends the app's Canvas session, and its leftover cookie keeps the next sign-in from taking.
+        // Canvas sets its cookies host-only on "/", which is all this expires; Microsoft's stay, so it stays silent.
+        val cookies = CookieManager.getInstance()
+        cookies.getCookie(LMS_URL)?.split(';')?.forEach { cookies.setCookie(LMS_URL, "${it.substringBefore('=').trim()}=; Max-Age=0; Path=/") }
         web.loadUrl(LOGIN_URL)
         return object : SiteSignIn.Attempt {
             var check: Job? = null
