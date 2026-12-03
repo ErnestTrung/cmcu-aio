@@ -5,9 +5,11 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Assignment
@@ -31,10 +35,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,10 +54,17 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -77,6 +91,7 @@ import com.ernestnguyen.cmcu.ui.common.appLocale
 import com.ernestnguyen.cmcu.ui.common.resolve
 import com.ernestnguyen.cmcu.ui.common.unreachable
 import com.ernestnguyen.cmcu.ui.common.userText
+import com.ernestnguyen.cmcu.ui.theme.SubjectTintCount
 import com.ernestnguyen.cmcu.ui.theme.subjectTint
 import java.io.IOException
 import java.time.Instant
@@ -110,6 +125,10 @@ class CoursesViewModel(private val app: AppContainer) : ViewModel() {
     fun isHidden(subject: CourseSubject, ids: Set<String>) = app.hiddenSubjects.isHidden(subject, ids)
 
     fun setHidden(subject: CourseSubject, hidden: Boolean) = app.hiddenSubjects.setHidden(subject, hidden)
+
+    val icons: StateFlow<Map<String, SubjectIcon>> = app.subjectIcons.icons
+
+    fun setIcon(subject: CourseSubject, icon: SubjectIcon) = app.subjectIcons.set(subject, icon)
 
     fun load() = load(quietly = false)
 
@@ -179,6 +198,7 @@ fun CoursesScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val missing by vm.missing.collectAsStateWithLifecycle()
     val hiddenIds by vm.hiddenIds.collectAsStateWithLifecycle()
+    val icons by vm.icons.collectAsStateWithLifecycle()
     // Also reloads when a site signs in: its subjects join the list.
     LifecycleResumeEffect(eduxSignedIn, lmsSignedIn, elearningSignedIn) {
         vm.refresh()
@@ -187,6 +207,8 @@ fun CoursesScreen(
     // Choosing mode lists every subject, hidden ones too, with a box to tick for the ones to show.
     var choosing by rememberSaveable { mutableStateOf(false) }
     BackHandler(choosing) { choosing = false }
+    // The subject whose icon is being changed, by key.
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
 
     val subjects = state.subjects
     // Colours follow the subject rather than its row, so hiding one doesn't recolour the rest.
@@ -257,12 +279,15 @@ fun CoursesScreen(
             }
             items(shown, key = { "subject:${it.key}" }) { subject ->
                 val hidden = vm.isHidden(subject, hiddenIds)
+                val icon = icons[subject.key] ?: SubjectIcon()
                 SubjectCard(
                     subject,
-                    tint = subjectTint(tints[subject.key] ?: 0),
+                    icon = icon.text,
+                    tint = subjectTint(icon.tint ?: tints[subject.key] ?: 0),
                     choosing = choosing,
                     hidden = hidden,
                     onClick = { if (choosing) vm.setHidden(subject, !hidden) else onOpenSubject(subject) },
+                    onEditIcon = { editing = subject.key },
                 )
             }
             if (!choosing && hiddenCount > 0) {
@@ -275,6 +300,15 @@ fun CoursesScreen(
                 }
             }
         }
+    }
+    subjects.firstOrNull { it.key == editing }?.let { subject ->
+        IconSheet(
+            subject,
+            icon = icons[subject.key] ?: SubjectIcon(),
+            defaultTint = tints[subject.key] ?: 0,
+            onChange = { vm.setIcon(subject, it) },
+            onDismiss = { editing = null },
+        )
     }
 }
 
@@ -319,7 +353,15 @@ private fun MissingCard(missing: List<Assignment>, onOpen: (Assignment) -> Unit)
 }
 
 @Composable
-private fun SubjectCard(subject: CourseSubject, tint: Pair<Color, Color>, choosing: Boolean, hidden: Boolean, onClick: () -> Unit) {
+private fun SubjectCard(
+    subject: CourseSubject,
+    icon: String,
+    tint: Pair<Color, Color>,
+    choosing: Boolean,
+    hidden: Boolean,
+    onClick: () -> Unit,
+    onEditIcon: () -> Unit,
+) {
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
@@ -327,9 +369,16 @@ private fun SubjectCard(subject: CourseSubject, tint: Pair<Color, Color>, choosi
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).alpha(if (choosing && hidden) 0.5f else 1f),
     ) {
         Row(Modifier.padding(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(tint.first), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Book, contentDescription = null, tint = tint.second)
-            }
+            // Takes its own tap, so the card's doesn't fire. Left off while choosing: even disabled, it would swallow the card's tap.
+            val changeIcon = stringResource(R.string.courses_change_icon)
+            SubjectBadge(
+                icon,
+                tint,
+                44.dp,
+                if (choosing) Modifier else Modifier
+                    .clickable(onClickLabel = changeIcon, role = Role.Button, onClick = onEditIcon)
+                    .semantics { contentDescription = changeIcon },
+            )
             Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(subject.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -343,6 +392,84 @@ private fun SubjectCard(subject: CourseSubject, tint: Pair<Color, Color>, choosi
                 Checkbox(checked = !hidden, onCheckedChange = null)
             } else {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+            }
+        }
+    }
+}
+
+/** A subject's icon on its tint: what the student chose, or a book. Four characters sit two by two. */
+@Composable
+private fun SubjectBadge(text: String, tint: Pair<Color, Color>, size: Dp, modifier: Modifier = Modifier) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.27f)).then(modifier).background(tint.first), contentAlignment = Alignment.Center) {
+        val chars = graphemes(text)
+        if (chars.isEmpty()) {
+            Icon(Icons.Outlined.Book, contentDescription = null, tint = tint.second, modifier = Modifier.size(size * 0.55f))
+        } else {
+            // From the box's size rather than the font scale, so the characters always fit.
+            val fontSize = with(LocalDensity.current) { (size * BadgeFontScale[chars.size - 1]).toSp() }
+            Text(
+                if (chars.size == 4) chars.take(2).joinToString("") + "\n" + chars.drop(2).joinToString("") else text,
+                color = tint.second,
+                fontSize = fontSize,
+                lineHeight = fontSize * 1.1f,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                softWrap = false,
+            )
+        }
+    }
+}
+
+/** Font size as a share of the badge, for one to four characters; an emoji is about 1.25 em wide. */
+private val BadgeFontScale = listOf(0.5f, 0.36f, 0.24f, 0.3f)
+
+/** Changes a subject's icon and colour, saving as it goes. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun IconSheet(subject: CourseSubject, icon: SubjectIcon, defaultTint: Int, onChange: (SubjectIcon) -> Unit, onDismiss: () -> Unit) {
+    // Local, so typing isn't a frame behind the stored value.
+    var draft by remember { mutableStateOf(icon) }
+    fun update(next: SubjectIcon) {
+        draft = next
+        onChange(next)
+    }
+    val selected = draft.tint ?: defaultTint
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                SubjectBadge(draft.text, subjectTint(selected), 72.dp)
+                Text(subject.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            }
+            OutlinedTextField(
+                value = draft.text,
+                onValueChange = { update(draft.copy(text = iconText(it))) },
+                label = { Text(stringResource(R.string.courses_icon)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                repeat(SubjectTintCount) { index ->
+                    val (background, content) = subjectTint(index)
+                    val name = stringResource(R.string.courses_colour, index + 1)
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .selectable(selected = index == selected, role = Role.RadioButton) { update(draft.copy(tint = index)) }
+                            .semantics { contentDescription = name }
+                            .background(background),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (index == selected) Icon(Icons.Filled.Check, contentDescription = null, tint = content)
+                    }
+                }
+            }
+            TextButton(onClick = { update(SubjectIcon()) }, Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.courses_reset_icon))
             }
         }
     }

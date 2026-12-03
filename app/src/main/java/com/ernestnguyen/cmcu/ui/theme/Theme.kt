@@ -119,6 +119,8 @@ private val SubjectTints = listOf(
     Color(0xFFE6EBB8) to Color(0xFF434A16), // olive
 )
 
+val SubjectTintCount: Int get() = SubjectTints.size
+
 /** A subject's background and the colour of what sits on it: the same hue, one pale and one deep. */
 @Composable
 fun subjectTint(index: Int): Pair<Color, Color> {

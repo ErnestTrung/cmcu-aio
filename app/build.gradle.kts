@@ -14,8 +14,8 @@ android {
         applicationId = "com.ernestnguyen.cmcu"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.5.0"
+        versionCode = 5
+        versionName = "1.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

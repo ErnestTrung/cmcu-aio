@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationManagerCompat
 import com.ernestnguyen.cmcu.auth.SignInHistory
 import com.ernestnguyen.cmcu.courses.HiddenSubjects
+import com.ernestnguyen.cmcu.courses.SubjectIcons
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.EduxSignIn
 import com.ernestnguyen.cmcu.elearning.ElearningContainer
@@ -35,6 +36,7 @@ class AppContainer(private val context: Context) {
     val iuSessions = SessionStore(context)
     val scheduleCache = ScheduleCache(context)
     val hiddenSubjects = HiddenSubjects(context)
+    val subjectIcons = SubjectIcons(context)
     val courseGoals = CourseGoals(context)
     val settings = AppSettings(context)
     val sentReminders = SentReminders(context)

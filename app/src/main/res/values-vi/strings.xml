@@ -220,6 +220,10 @@
     <string name="courses_not_on_site">Không có trên %s</string>
     <string name="courses_no_subjects">Bạn chưa có môn học nào trên EduX, LMS hay E-Learning.</string>
     <string name="courses_all_hidden">Bạn đã ẩn tất cả môn học.</string>
+    <string name="courses_change_icon">Đổi biểu tượng</string>
+    <string name="courses_icon">Biểu tượng</string>
+    <string name="courses_colour">Màu %d</string>
+    <string name="courses_reset_icon">Đặt lại</string>
     <plurals name="courses_hidden_count">
         <item quantity="other">%d môn học đã ẩn</item>
     </plurals>

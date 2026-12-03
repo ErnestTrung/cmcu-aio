@@ -1,0 +1,47 @@
+package com.ernestnguyen.cmcu.courses
+
+import android.content.Context
+import androidx.core.content.edit
+import java.text.BreakIterator
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.updateAndGet
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** What a subject's badge shows: up to four letters, digits or emoji, and a `subjectTint` index. Empty/null means the default. */
+@Serializable
+data class SubjectIcon(val text: String = "", val tint: Int? = null)
+
+/** Icons the student chose, by [CourseSubject.key]. Kept on this device only. */
+class SubjectIcons(context: Context) {
+    private val prefs = context.getSharedPreferences("subject_icons", Context.MODE_PRIVATE)
+
+    private val _icons = MutableStateFlow(
+        runCatching { Json.decodeFromString<Map<String, SubjectIcon>>(prefs.getString(KEY_ICONS, null)!!) }.getOrNull().orEmpty()
+    )
+    val icons: StateFlow<Map<String, SubjectIcon>> = _icons
+
+    fun set(subject: CourseSubject, icon: SubjectIcon) {
+        val next = _icons.updateAndGet { if (icon == SubjectIcon()) it - subject.key else it + (subject.key to icon) }
+        prefs.edit { putString(KEY_ICONS, Json.encodeToString(next)) }
+    }
+
+    private companion object {
+        const val KEY_ICONS = "icons"
+    }
+}
+
+/** The characters of [text], each a whole emoji even when it's several code points. */
+internal fun graphemes(text: String): List<String> {
+    val breaks = BreakIterator.getCharacterInstance().apply { setText(text) }
+    return generateSequence(breaks.first()) { breaks.next().takeIf { it != BreakIterator.DONE } }
+        .zipWithNext { start, end -> text.substring(start, end) }
+        .toList()
+}
+
+/** What the student typed, uppercased, keeping only letters, digits and emoji, at most four. */
+internal fun iconText(input: String): String = graphemes(input.uppercase())
+    .filter { val first = it.codePointAt(0); Character.isLetterOrDigit(first) || Character.getType(first) == Character.OTHER_SYMBOL.toInt() }
+    .take(4)
+    .joinToString("")
