@@ -183,17 +183,10 @@
     <string name="grades_none">No grades yet.</string>
     <string name="grades_change_program">Change program</string>
     <string name="grades_selected">Selected</string>
-    <string name="grades_new">New grades</string>
-    <plurals name="grades_new_count">
-        <item quantity="one">%d new</item>
-        <item quantity="other">%d new</item>
-    </plurals>
     <string name="grades_owed">Owed courses</string>
     <string name="grades_cumulative_gpa">Cumulative GPA</string>
-    <string name="grades_average">Average</string>
     <string name="grades_credits_earned_of">%1$s of %2$s credits earned</string>
     <string name="grades_credits_earned">%s credits earned</string>
-    <string name="grades_credits_taken">%s credits taken</string>
     <string name="grades_credits">%s credits</string>
     <string name="grades_semester">Semester %s</string>
     <string name="grades_term_average">Average %s / 4</string>
@@ -201,6 +194,17 @@
     <string name="grades_attempt">Attempt %1$s, exam %2$s</string>
     <string name="grades_attempt_heading">Attempt %1$s · exam %2$s</string>
     <string name="grades_no_component_scores">No component scores yet.</string>
+    <string name="grades_change_term">Change term</string>
+    <string name="grades_final_so_far">Final so far</string>
+    <string name="grades_goal">Goal</string>
+    <string name="grades_goal_pass">Not fail</string>
+    <string name="grades_need">Need %s</string>
+    <string name="grades_out_of_reach">Out of reach</string>
+    <string name="grades_part_attendance">Attendance</string>
+    <string name="grades_part_self_study">Self-study</string>
+    <string name="grades_part_assignments">Assignments</string>
+    <string name="grades_part_midterm">Midterm</string>
+    <string name="grades_part_final_exam">Final exam</string>
 
     <!-- Tabs. -->
     <string name="tab_schedule">Schedule</string>

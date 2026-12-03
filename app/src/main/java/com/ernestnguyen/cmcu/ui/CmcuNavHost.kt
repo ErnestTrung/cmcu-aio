@@ -270,7 +270,7 @@ private fun ScheduleTab(
 @Composable
 private fun GradesTab(app: AppContainer, session: IuSession, freshSignIn: Boolean, onOpenSettings: () -> Unit) {
     val viewModel = viewModel(key = session.id) {
-        GradesViewModel(app.portal, freshSignIn = freshSignIn)
+        GradesViewModel(app.portal, app.courseGoals, freshSignIn = freshSignIn)
     }
     GradesScreen(
         viewModel = viewModel,

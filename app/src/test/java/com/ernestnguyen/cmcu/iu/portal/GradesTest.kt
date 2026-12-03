@@ -8,16 +8,45 @@ import org.junit.Test
 
 class GradesTest {
     @Test
-    fun parseProgramsFindsTheDropdownPropsInThePagePayload() {
+    fun gradesPageFindsTheDropdownPropsInThePagePayload() {
         val flight = """
             0:{"P":null,"b":"build"}
             1:"${'$'}Sreact.fragment"
             5:T2c,text rows can mention "programs"
             and run over lines
-            12:["${'$'}","div",null,{"className":"p-4","children":["${'$'}","${'$'}L24",null,{"programs":[{"id":"P1","name":"Công nghệ thông tin"},{"name":"no id"}],"initialProgramId":"P1"}]}]
+            12:["${'$'}","div",null,{"className":"p-4","children":["${'$'}","${'$'}L24",null,{"programs":[{"id":"P1","name":"Công nghệ thông tin"},{"name":"no id"}],"initialProgramId":"P1","periods":[{"id":"R2","label":"2026_2027_1,1"},{"id":"R1","label":"2025_2026_1,3"}],"initialPeriodId":"R2","initialRegistration":{"current":[{"classId":"C1","classCode":"MATH2003-1-1-26(N01)","className":"Xác suất thống kê-1-1-26(N01).LT/LT+TH","credits":"3"}],"history":[]}}]}]
         """.trimIndent()
-        assertEquals(listOf(Program("P1", "Công nghệ thông tin")), parsePrograms(flight))
-        assertTrue(parsePrograms("<html>Login</html>").isEmpty())
+        val page = parseGradesPage(flight)
+        assertEquals(listOf(Program("P1", "Công nghệ thông tin")), page.programs)
+        assertEquals(listOf("2026_2027_1", "2025_2026_1"), page.periods.map { it.termKey })
+        assertEquals("R2", page.initialPeriodId)
+        assertEquals(listOf(RegisteredClass("C1", "MATH2003", "Xác suất thống kê", "3")), page.initialRegistration)
+        assertTrue(parseGradesPage("<html>Login</html>").programs.isEmpty())
+    }
+
+    @Test
+    fun registrationKeepsDashesInsideTheSubjectName() {
+        val classes = parseRegistration(
+            Json.parseToJsonElement(
+                """
+                {"current":[
+                  {"classId":"C2","classCode":"GENE1002-1-1-26(N02)","className":"Kinh tế chính trị Mác - Lênin-1-1-26(N02).EL","credits":2},
+                  {"classId":"C3","className":"Lớp lạ"},
+                  {"className":"no id"}
+                ],"history":[{"action":"DangKyHocTrucTiep"}]}
+                """
+            )
+        )
+        assertEquals(
+            listOf(RegisteredClass("C2", "GENE1002", "Kinh tế chính trị Mác - Lênin", "2"), RegisteredClass("C3", null, "Lớp lạ", null)),
+            classes,
+        )
+    }
+
+    @Test
+    fun ungradedProcessScoreIsNull() {
+        val scores = parseProcessScores(Json.parseToJsonElement("""[{"componentName":"BT","score":"7.5"},{"componentName":"THIKTHP","score":""}]"""))
+        assertEquals(listOf(ComponentScore("BT", "7.5"), ComponentScore("THIKTHP", null)), scores)
     }
 
     @Test

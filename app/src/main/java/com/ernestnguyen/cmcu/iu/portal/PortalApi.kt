@@ -51,15 +51,29 @@ class PortalApi(private val http: OkHttpClient) {
         return parseSchedule(call(get(url))["events"])
     }
 
-    /** The grades page's program dropdown, which the site renders into the page instead of serving it from its API. */
-    suspend fun programs(): List<Program> = withContext(Dispatchers.IO) {
-        // Asks for the page's React Server Components payload, which carries the dropdown's props as JSON.
+    /** The grades page's dropdowns, which the site renders into the page instead of serving them from its API. */
+    suspend fun gradesPage(): GradesPage = withContext(Dispatchers.IO) {
+        // Asks for the page's React Server Components payload, which carries the dropdowns' props as JSON.
         val request = Request.Builder().url(siteUrl("congsinhvien/hoctap/diemhoc")).header("RSC", "1").build()
         http.newCall(request).execute().use { response ->
             response.requireSignedIn()
             if (!response.isSuccessful) throw IOException("The portal answered HTTP ${response.code}")
-            parsePrograms(response.body?.string().orEmpty())
+            parseGradesPage(response.body?.string().orEmpty())
         }
+    }
+
+    suspend fun programs(): List<Program> = gradesPage().programs
+
+    /** The classes registered in one round ([Period.id]). */
+    suspend fun registration(periodId: String): List<RegisteredClass> {
+        val url = siteUrl("api/grades/registration").newBuilder().addQueryParameter("period", periodId).build()
+        return parseRegistration(call(get(url))["data"])
+    }
+
+    /** The scores entered so far for one class ([RegisteredClass.classId]), finished or not. */
+    suspend fun processScores(classId: String): List<ComponentScore> {
+        val url = siteUrl("api/grades/process-scores").newBuilder().addQueryParameter("classId", classId).build()
+        return parseProcessScores(call(get(url))["items"])
     }
 
     suspend fun transcript(programId: String): Transcript {

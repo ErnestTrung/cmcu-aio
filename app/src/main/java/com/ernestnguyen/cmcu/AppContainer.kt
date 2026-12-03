@@ -13,6 +13,7 @@ import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.EduxSignIn
 import com.ernestnguyen.cmcu.elearning.ElearningContainer
 import com.ernestnguyen.cmcu.elearning.data.ElearningSignIn
+import com.ernestnguyen.cmcu.iu.portal.CourseGoals
 import com.ernestnguyen.cmcu.iu.portal.PortalApi
 import com.ernestnguyen.cmcu.iu.portal.PortalSignIn
 import com.ernestnguyen.cmcu.iu.portal.ScheduleCache
@@ -34,6 +35,7 @@ class AppContainer(private val context: Context) {
     val iuSessions = SessionStore(context)
     val scheduleCache = ScheduleCache(context)
     val hiddenSubjects = HiddenSubjects(context)
+    val courseGoals = CourseGoals(context)
     val settings = AppSettings(context)
     val sentReminders = SentReminders(context)
     val portal = PortalApi(
@@ -56,6 +58,7 @@ class AppContainer(private val context: Context) {
         scheduleCache.clear()
         // Whoever signs in next has their own grades, and shouldn't see this student's reminders.
         sentReminders.clear()
+        courseGoals.clear()
         NotificationManagerCompat.from(context).cancelAll()
         edux.session.signOut()
         // The LMS session is only cookies, which go below.

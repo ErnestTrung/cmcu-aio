@@ -177,16 +177,10 @@
     <string name="grades_none">Chưa có điểm.</string>
     <string name="grades_change_program">Đổi chương trình đào tạo</string>
     <string name="grades_selected">Đã chọn</string>
-    <string name="grades_new">Điểm mới</string>
-    <plurals name="grades_new_count">
-        <item quantity="other">%d mới</item>
-    </plurals>
     <string name="grades_owed">Học phần còn nợ</string>
     <string name="grades_cumulative_gpa">Điểm TB tích lũy</string>
-    <string name="grades_average">Điểm trung bình</string>
     <string name="grades_credits_earned_of">Đã tích lũy %1$s/%2$s tín chỉ</string>
     <string name="grades_credits_earned">Đã tích lũy %s tín chỉ</string>
-    <string name="grades_credits_taken">Đã học %s tín chỉ</string>
     <string name="grades_credits">%s tín chỉ</string>
     <string name="grades_semester">Học kỳ %s</string>
     <string name="grades_term_average">Trung bình %s / 4</string>
@@ -194,6 +188,17 @@
     <string name="grades_attempt">Lần học %1$s, lần thi %2$s</string>
     <string name="grades_attempt_heading">Lần học %1$s · lần thi %2$s</string>
     <string name="grades_no_component_scores">Chưa có điểm thành phần.</string>
+    <string name="grades_change_term">Đổi học kỳ</string>
+    <string name="grades_final_so_far">Điểm hiện tại</string>
+    <string name="grades_goal">Mục tiêu</string>
+    <string name="grades_goal_pass">Qua môn</string>
+    <string name="grades_need">Cần %s</string>
+    <string name="grades_out_of_reach">Không thể đạt</string>
+    <string name="grades_part_attendance">Chuyên cần</string>
+    <string name="grades_part_self_study">Tự học</string>
+    <string name="grades_part_assignments">Bài tập</string>
+    <string name="grades_part_midterm">Giữa kỳ</string>
+    <string name="grades_part_final_exam">Cuối kỳ</string>
 
     <!-- Tabs. -->
     <string name="tab_schedule">Lịch học</string>

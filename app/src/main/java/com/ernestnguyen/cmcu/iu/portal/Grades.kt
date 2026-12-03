@@ -46,7 +46,10 @@ data class Term(
     val credits: String?,
     val creditsEarned: String?,
     val courses: List<CourseGrade>,
-)
+) {
+    /** As [Period.termKey] writes it. */
+    val key: String get() = "${year}_$semester"
+}
 
 /** One row of the transcript's `scores`. */
 data class CourseGrade(
@@ -87,11 +90,42 @@ data class ComponentAttempt(val studyAttempt: String?, val examAttempt: String?,
 
 data class ComponentScore(val name: String, val score: String?)
 
+/** What the grades page renders in rather than serving from its API. */
+data class GradesPage(
+    val programs: List<Program>,
+    /** The "Kết quả đăng ký học" tab's dropdown, newest first. */
+    val periods: List<Period>,
+    val initialPeriodId: String?,
+    /** The registered classes of [initialPeriodId]. */
+    val initialRegistration: List<RegisteredClass>,
+)
+
+/** One registration round. */
+data class Period(
+    /** Sent as `period` with the registration call. */
+    val id: String,
+    /** e.g. "2026_2027_1,1": year, semester, then round. */
+    val label: String,
+) {
+    /** The term as the transcript writes it ("2026_2027_1"); a term can have several rounds. */
+    val termKey: String get() = label.substringBefore(',')
+}
+
+/** One class the student registered for, finished or not. */
+data class RegisteredClass(
+    /** Sent as `classId` for the process scores; the same id the timetable uses. */
+    val classId: String,
+    /** The subject code, as the transcript writes it. */
+    val code: String?,
+    val name: String,
+    val credits: String?,
+)
+
 /**
- * The program dropdown's entries, from the grades page's React Server Components payload. That is
- * one `id:json` row per line, and the dropdown's props are an object with `programs` in one of them.
+ * The grades page's props, from its React Server Components payload. That is one `id:json` row
+ * per line, and the props are an object with `programs` in one of them.
  */
-internal fun parsePrograms(flight: String): List<Program> {
+internal fun parseGradesPage(flight: String): GradesPage {
     for (line in flight.lineSequence()) {
         if ("\"programs\"" !in line) continue
         val row = try {
@@ -99,20 +133,49 @@ internal fun parsePrograms(flight: String): List<Program> {
         } catch (e: SerializationException) {
             continue
         }
-        val programs = row.findArray("programs") ?: continue
-        return programs.mapNotNull { entry ->
-            val obj = entry as? JsonObject ?: return@mapNotNull null
-            Program(id = obj.text("id") ?: return@mapNotNull null, name = obj.text("name") ?: "—")
-        }
+        val props = row.findObjectWith("programs") ?: continue
+        fun rows(key: String) = (props[key] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+        return GradesPage(
+            programs = rows("programs").mapNotNull { obj ->
+                Program(id = obj.text("id") ?: return@mapNotNull null, name = obj.text("name") ?: "—")
+            },
+            periods = rows("periods").mapNotNull { obj ->
+                Period(id = obj.text("id") ?: return@mapNotNull null, label = obj.text("label") ?: return@mapNotNull null)
+            },
+            initialPeriodId = props.text("initialPeriodId"),
+            initialRegistration = parseRegistration(props["initialRegistration"]),
+        )
     }
-    return emptyList()
+    return GradesPage(emptyList(), emptyList(), null, emptyList())
 }
 
-private fun JsonElement.findArray(key: String): JsonArray? = when (this) {
-    is JsonObject -> this[key] as? JsonArray ?: values.firstNotNullOfOrNull { it.findArray(key) }
-    is JsonArray -> firstNotNullOfOrNull { it.findArray(key) }
+private fun JsonElement.findObjectWith(key: String): JsonObject? = when (this) {
+    is JsonObject -> if (this[key] is JsonArray) this else values.firstNotNullOfOrNull { it.findObjectWith(key) }
+    is JsonArray -> firstNotNullOfOrNull { it.findObjectWith(key) }
     else -> null
 }
+
+/** A class name ends in its section, as in "Xác suất thống kê-1-1-26(N01).LT/LT+TH". */
+private val SECTION_SUFFIX = Regex("""-\d+-\d+-\d+\(""")
+
+/** The registration call's `data`, or the page's `initialRegistration`: its `current` classes. */
+internal fun parseRegistration(data: JsonElement?): List<RegisteredClass> =
+    ((data as? JsonObject)?.get("current") as? JsonArray).orEmpty().mapNotNull { entry ->
+        val obj = entry as? JsonObject ?: return@mapNotNull null
+        val name = obj.text("className") ?: "—"
+        RegisteredClass(
+            classId = obj.text("classId") ?: return@mapNotNull null,
+            code = obj.text("classCode")?.substringBefore('-'),
+            name = SECTION_SUFFIX.findAll(name).lastOrNull()?.let { name.substring(0, it.range.first) } ?: name,
+            credits = obj.text("credits"),
+        )
+    }
+
+/** The process-scores call's `items`. An ungraded part comes as "", which reads as no score. */
+internal fun parseProcessScores(data: JsonElement?): List<ComponentScore> =
+    (data as? JsonArray).orEmpty()
+        .mapNotNull { it as? JsonObject }
+        .map { ComponentScore(name = it.text("componentName") ?: "—", score = it.text("score")) }
 
 /** The transcript call's `data`. */
 internal fun parseTranscript(data: JsonElement?): Transcript {
