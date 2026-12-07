@@ -83,6 +83,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.container
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.SlideContent
 import com.ernestnguyen.cmcu.edux.data.net.LessonDocument
@@ -115,13 +116,14 @@ fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
+    val assistant by context.container.settings.assistant.collectAsStateWithLifecycle()
     var asking by remember { mutableStateOf(false) }
 
     fun askAssistant(slide: SlideContent) {
         asking = true
         scope.launch {
             try {
-                context.openAssistant(slideShare(context, app.repository, slide))
+                context.openAssistant(slideShare(context, app.repository, slide), assistant.packageName)
             } catch (_: IOException) {
                 launch { snackbar.showSnackbar(UiText(R.string.common_download_failed).resolve(context)) }
             } finally {

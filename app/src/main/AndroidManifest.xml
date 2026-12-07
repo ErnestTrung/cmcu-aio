@@ -8,6 +8,13 @@
     <!-- Keeps the hourly reminder check scheduled across reboots. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- The apps in Assistant, so Settings can tell which are installed. -->
+    <queries>
+        <package android:name="com.google.android.apps.bard" />
+        <package android:name="com.openai.chatgpt" />
+        <package android:name="com.anthropic.claude" />
+    </queries>
+
     <application
         android:name=".CmcuApp"
         android:allowBackup="false"

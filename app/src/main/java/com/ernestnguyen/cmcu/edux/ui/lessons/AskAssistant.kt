@@ -13,13 +13,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-/** The Gemini app. The Google app is the phone's actual assistant, but what's shared to it goes to Search. */
-private const val GEMINI = "com.google.android.apps.bard"
-
 /** Twice the screen width leaves room to zoom in before it blurs. */
 internal val Context.slideMaxWidth: Int get() = resources.displayMetrics.widthPixels.coerceAtLeast(720) * 2
 
-/** A share of [slide]'s picture and notes. The notes go as a file too: Gemini takes files, but not always plain text. */
+/** A share of [slide]'s picture and notes. The notes go as a file too: assistants take files, but not always plain text with them. */
 internal suspend fun slideShare(context: Context, repo: EduxRepository, slide: SlideContent): Intent {
     val bitmap = slide.image?.let { runCatching { repo.slideBitmap(it, context.slideMaxWidth) }.getOrNull() }
     val files = withContext(Dispatchers.IO) {
@@ -37,11 +34,11 @@ internal suspend fun slideShare(context: Context, repo: EduxRepository, slide: S
     return share.intent
 }
 
-/** Sends [share] to Gemini, or to whichever app the student picks when it isn't installed. */
-internal fun Context.openAssistant(share: Intent) {
+/** Sends [share] to the app [packageName] names, or to whichever the student picks without one or when it isn't installed. */
+internal fun Context.openAssistant(share: Intent, packageName: String?) {
     try {
-        startActivity(Intent(share).setPackage(GEMINI))
+        if (packageName != null) return startActivity(Intent(share).setPackage(packageName))
     } catch (_: ActivityNotFoundException) {
-        startActivity(Intent.createChooser(share, null))
     }
+    startActivity(Intent.createChooser(share, null))
 }

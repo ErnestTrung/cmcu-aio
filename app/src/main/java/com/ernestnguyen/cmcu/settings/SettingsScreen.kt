@@ -1,6 +1,8 @@
 package com.ernestnguyen.cmcu.settings
 
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -59,12 +61,13 @@ private val AppLanguage.label: Int
         AppLanguage.Vietnamese -> R.string.settings_language_vietnamese
     }
 
-/** The app's theme and language, its notifications, and signing out of every site. */
+/** The app's theme, language and assistant, its notifications, and signing out of every site. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onSignOut: () -> Unit) {
     val context = LocalContext.current
     val theme by settings.theme.collectAsStateWithLifecycle()
+    val assistant by settings.assistant.collectAsStateWithLifecycle()
     // Changing it recreates the activity, so reading it once per screen is enough.
     val language = remember { settings.language }
     var confirmingSignOut by rememberSaveable { mutableStateOf(false) }
@@ -111,15 +114,19 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onSignOut: () -> U
             SectionHeader(stringResource(R.string.settings_language))
             Column(Modifier.selectableGroup()) {
                 for (option in AppLanguage.entries) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(option.label)) },
-                        leadingContent = { RadioButton(selected = option == language, onClick = null) },
-                        modifier = Modifier.selectable(
-                            selected = option == language,
-                            role = Role.RadioButton,
-                            onClick = { if (option != language) settings.setLanguage(option) },
-                        ),
-                    )
+                    RadioRow(stringResource(option.label), option == language) { if (option != language) settings.setLanguage(option) }
+                }
+            }
+
+            SectionHeader(stringResource(R.string.settings_assistant))
+            Column(Modifier.selectableGroup()) {
+                val appNames = remember { Assistant.entries.associateWith { it.packageName?.let(context::appName) } }
+                // Without the chosen app on the phone, the share sheet is what opens.
+                val effective = assistant.takeIf { appNames[it] != null } ?: Assistant.Choose
+                for ((option, name) in appNames) {
+                    if (name != null || option == Assistant.Choose) {
+                        RadioRow(name ?: stringResource(R.string.settings_assistant_choose), option == effective) { settings.setAssistant(option) }
+                    }
                 }
             }
 
@@ -146,4 +153,20 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onSignOut: () -> U
             )
         }
     }
+}
+
+@Composable
+private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(label) },
+        leadingContent = { RadioButton(selected, onClick = null) },
+        modifier = Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick),
+    )
+}
+
+/** The app's own name, or null when it isn't on the phone. */
+private fun Context.appName(packageName: String): String? = try {
+    packageManager.getApplicationInfo(packageName, 0).loadLabel(packageManager).toString()
+} catch (_: PackageManager.NameNotFoundException) {
+    null
 }

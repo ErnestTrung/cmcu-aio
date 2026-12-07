@@ -28,6 +28,8 @@
     <!-- Each language by its own name, so it can be found whatever the app is in. -->
     <string name="settings_language_english" translatable="false">English</string>
     <string name="settings_language_vietnamese" translatable="false">Tiếng Việt</string>
+    <string name="settings_assistant">Assistant</string>
+    <string name="settings_assistant_choose">Choose each time</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_notifications_choose">Choose which reminders you get</string>
     <string name="settings_account">Account</string>

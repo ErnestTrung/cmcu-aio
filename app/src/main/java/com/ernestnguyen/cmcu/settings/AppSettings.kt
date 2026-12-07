@@ -20,7 +20,15 @@ enum class AppLanguage(val tag: String?) {
     Vietnamese("vi"),
 }
 
-/** The app's look and language. Both apply through AppCompat, which recreates the activity when either changes. */
+/** The app "Ask assistant" hands a slide to. [Choose] is the share sheet. */
+enum class Assistant(val packageName: String?) {
+    Gemini("com.google.android.apps.bard"),
+    ChatGpt("com.openai.chatgpt"),
+    Claude("com.anthropic.claude"),
+    Choose(null),
+}
+
+/** The app's look, language and assistant. The first two apply through AppCompat, which recreates the activity when either changes. */
 class AppSettings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -33,6 +41,16 @@ class AppSettings(context: Context) {
         _theme.value = mode
         prefs.edit { putString(KEY_THEME, mode.name) }
         AppCompatDelegate.setDefaultNightMode(mode.nightMode)
+    }
+
+    private val _assistant = MutableStateFlow(
+        prefs.getString(KEY_ASSISTANT, null)?.let { name -> Assistant.entries.firstOrNull { it.name == name } } ?: Assistant.Gemini,
+    )
+    val assistant: StateFlow<Assistant> = _assistant
+
+    fun setAssistant(assistant: Assistant) {
+        _assistant.value = assistant
+        prefs.edit { putString(KEY_ASSISTANT, assistant.name) }
     }
 
     /** AppCompat stores the language itself (and Android 13+ lets it be changed from system settings), so it's read from there. */
@@ -50,5 +68,6 @@ class AppSettings(context: Context) {
 
     private companion object {
         const val KEY_THEME = "theme"
+        const val KEY_ASSISTANT = "assistant"
     }
 }

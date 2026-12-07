@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ernestnguyen.cmcu.R
@@ -22,12 +23,13 @@ class SettingsScreenTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val signOut = context.getString(R.string.settings_sign_out)
+    private val settings = AppSettings(context)
     private var signedOut = 0
 
     @Test
     fun signingOutAsksFirst() {
         show()
-        compose.onNodeWithText(signOut).performClick()
+        compose.onNodeWithText(signOut).performScrollTo().performClick()
         assertEquals(0, signedOut)
         // The row and the dialog's button both say it; the dialog's is drawn last.
         compose.onAllNodesWithText(signOut).onLast().performClick()
@@ -37,15 +39,27 @@ class SettingsScreenTest {
     @Test
     fun cancellingKeepsYouSignedIn() {
         show()
-        compose.onNodeWithText(signOut).performClick()
+        compose.onNodeWithText(signOut).performScrollTo().performClick()
         compose.onNodeWithText(context.getString(R.string.common_cancel)).performClick()
         compose.onAllNodesWithText(context.getString(R.string.settings_sign_out_title)).assertCountEquals(0)
         assertEquals(0, signedOut)
     }
 
+    @Test
+    fun theAssistantChosenIsKept() {
+        val before = settings.assistant.value
+        try {
+            show()
+            compose.onNodeWithText(context.getString(R.string.settings_assistant_choose)).performScrollTo().performClick()
+            assertEquals(Assistant.Choose, AppSettings(context).assistant.value)
+        } finally {
+            settings.setAssistant(before)
+        }
+    }
+
     private fun show() {
         compose.setContent {
-            CmcuTheme { SettingsScreen(AppSettings(context), onBack = {}, onSignOut = { signedOut++ }) }
+            CmcuTheme { SettingsScreen(settings, onBack = {}, onSignOut = { signedOut++ }) }
         }
     }
 }

@@ -23,6 +23,8 @@
     <string name="settings_theme_dark">Tối</string>
     <string name="settings_language">Ngôn ngữ</string>
     <string name="settings_language_system">Theo hệ thống</string>
+    <string name="settings_assistant">Trợ lý</string>
+    <string name="settings_assistant_choose">Chọn mỗi lần</string>
     <string name="settings_notifications">Thông báo</string>
     <string name="settings_notifications_choose">Chọn những nhắc nhở bạn muốn nhận</string>
     <string name="settings_account">Tài khoản</string>
