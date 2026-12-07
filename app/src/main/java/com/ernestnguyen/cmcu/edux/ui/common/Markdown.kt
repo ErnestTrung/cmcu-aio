@@ -16,9 +16,12 @@ import io.noties.markwon.ext.latex.JLatexMathPlugin
 import io.noties.markwon.ext.tables.TablePlugin
 import io.noties.markwon.inlineparser.MarkwonInlineParserPlugin
 
-/** Tutor replies: Markdown with LaTeX and tables, the way the website renders them with KaTeX. */
+/**
+ * Tutor replies: Markdown with LaTeX and tables, the way the website renders them with KaTeX.
+ * Not [selectable], it leaves taps to whatever it's inside.
+ */
 @Composable
-fun Markdown(text: String, modifier: Modifier = Modifier) {
+fun Markdown(text: String, modifier: Modifier = Modifier, selectable: Boolean = true) {
     val context = LocalContext.current
     val color = LocalContentColor.current.toArgb()
     val style = MaterialTheme.typography.bodyLarge
@@ -26,11 +29,13 @@ fun Markdown(text: String, modifier: Modifier = Modifier) {
     val markwon = remember(context, color, textSizePx) { buildMarkwon(context, textSizePx, color) }
     AndroidView(
         modifier = modifier,
-        factory = { TextView(it).apply { setTextIsSelectable(true) } },
+        factory = { TextView(it).apply { setTextIsSelectable(selectable) } },
         update = { view ->
             view.setTextColor(color)
             view.textSize = style.fontSize.value
             markwon.setMarkdown(view, normalizeMath(text))
+            // Markwon sets one to open links, which makes the view take every tap.
+            if (!selectable) view.movementMethod = null
         },
     )
 }

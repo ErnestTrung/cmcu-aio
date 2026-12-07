@@ -1,25 +1,28 @@
 package com.ernestnguyen.cmcu.edux.ui.lessons
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -27,9 +30,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -38,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.net.LessonDocument
+import com.ernestnguyen.cmcu.edux.data.progress
 import com.ernestnguyen.cmcu.edux.data.resumeIndex
 import com.ernestnguyen.cmcu.edux.ui.LessonsRoute
 import com.ernestnguyen.cmcu.ui.common.ListBody
@@ -75,28 +83,17 @@ fun LessonsScreen(
             )
         },
         bottomBar = {
-            if (state.items.isNotEmpty()) ContinueBar(state.items, onOpenSlide)
+            if (state.items.isNotEmpty() || (route.hasTest && !state.loading)) {
+                LessonBar(state.items, onOpenSlide, onOpenTest.takeIf { route.hasTest })
+            }
         },
     ) { padding ->
         val empty = stringResource(if (route.hasTest) R.string.lessons_only_test else R.string.lessons_none)
-        ListBody(state, vm::load, Modifier.padding(padding), empty = empty, showRowsWhenEmpty = route.hasTest) {
-            if (route.hasTest) {
-                item(key = "test") {
-                    ElevatedCard(onClick = onOpenTest, modifier = Modifier.padding(16.dp)) {
-                        ListItem(
-                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                            leadingContent = { Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = null) },
-                            headlineContent = { Text(stringResource(R.string.lessons_test)) },
-                            supportingContent = { Text(stringResource(R.string.lessons_test_detail)) },
-                        )
-                    }
-                }
-            }
-            if (state.items.isEmpty()) {
-                item(key = "empty") {
-                    Text(empty, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+        // Made anew once the slides arrive, so the list opens on the last one passed.
+        val listState = rememberSaveable(state.items.isEmpty(), saver = LazyListState.Saver) {
+            LazyListState(state.items.indexOfLast { it.isCompleted }.coerceAtLeast(0))
+        }
+        ListBody(state, vm::load, Modifier.padding(padding), empty = empty, listState = listState) {
             itemsIndexed(state.items, key = { _, doc -> doc.id }) { index, doc ->
                 val passed = doc.passQuestions?.toIntOrNull()?.takeIf { it > 0 }
                 ListItem(
@@ -122,22 +119,35 @@ fun LessonsScreen(
     }
 }
 
-/** Picks the lesson up at the first slide still to pass, or says it's done (and opens it from the top to review). */
+/** The lesson's test, and picking the lesson up at the first slide still to pass (or, once it's done, from the top to review). */
 @Composable
-private fun ContinueBar(docs: List<LessonDocument>, onOpenSlide: (index: Int) -> Unit) {
+private fun LessonBar(docs: List<LessonDocument>, onOpenSlide: (index: Int) -> Unit, onOpenTest: (() -> Unit)?) {
     val resume = docs.resumeIndex()
     Surface(tonalElevation = 2.dp) {
-        val modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
-        if (resume == null) {
-            FilledTonalButton(onClick = { onOpenSlide(0) }, modifier) {
-                Icon(Icons.Filled.CheckCircle, contentDescription = null)
-                Text(stringResource(R.string.lessons_completed), Modifier.padding(start = 8.dp))
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val modifier = Modifier.weight(1f).fillMaxHeight()
+            if (onOpenTest != null) {
+                Button(onOpenTest, modifier, colors = ButtonDefaults.buttonColors(TestRed, Color.White)) {
+                    Text(stringResource(R.string.lessons_take_test), textAlign = TextAlign.Center)
+                }
             }
-        } else {
-            Button(onClick = { onOpenSlide(resume) }, modifier) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                Text(stringResource(R.string.lessons_continue, resume + 1, docs.size), Modifier.padding(start = 8.dp))
+            if (docs.isNotEmpty()) {
+                Button(onClick = { onOpenSlide(resume ?: 0) }, modifier) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(if (resume == null) R.string.lessons_completed else R.string.lessons_continue), textAlign = TextAlign.Center)
+                        val progress = docs.progress()
+                        if (resume != null && progress.total > 0) {
+                            Text(stringResource(R.string.lessons_progress, progress.passed, progress.total), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
             }
         }
     }
 }
+
+/** The same in both themes: dark's error colour is closer to pink. */
+private val TestRed = Color(0xFFD93A3A)

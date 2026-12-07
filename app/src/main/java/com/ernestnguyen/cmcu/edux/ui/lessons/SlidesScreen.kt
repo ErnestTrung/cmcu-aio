@@ -7,11 +7,13 @@ import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,13 +21,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -37,8 +39,11 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
@@ -68,11 +73,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -90,6 +99,7 @@ import com.ernestnguyen.cmcu.edux.data.net.LessonDocument
 import com.ernestnguyen.cmcu.edux.data.slide.SlideGrade
 import com.ernestnguyen.cmcu.edux.ui.SlidesRoute
 import com.ernestnguyen.cmcu.edux.ui.common.AudioButton
+import com.ernestnguyen.cmcu.settings.appName
 import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.edux.ui.common.Markdown
@@ -117,6 +127,8 @@ fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val assistant by context.container.settings.assistant.collectAsStateWithLifecycle()
+    // Without the chosen app on the phone, the share sheet is what opens.
+    val assistantIcon = remember(assistant) { assistant.icon.takeIf { assistant.packageName?.let(context::appName) != null } }
     var asking by remember { mutableStateOf(false) }
 
     fun askAssistant(slide: SlideContent) {
@@ -154,19 +166,24 @@ fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit) {
                 },
             )
         },
-        bottomBar = {
+        floatingActionButtonPosition = FabPosition.Start,
+        floatingActionButton = {
             if (current != null && !current.isVideo) {
-                Surface(tonalElevation = 2.dp) {
-                    Row(
-                        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        SlideStatus(current, state.questions[current.id], Modifier.weight(1f))
-                        val slide = (state.slides[current.id] as? SlideState.Loaded)?.content
-                        Button(onClick = { slide?.let(::askAssistant) }, enabled = !asking && (slide?.image ?: slide?.notes) != null) {
-                            Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null)
-                            Text(stringResource(R.string.slides_ask_assistant), Modifier.padding(start = 8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SlideStatus(current, state.questions[current.id])
+                    val slide = (state.slides[current.id] as? SlideState.Loaded)?.content
+                    if (slide != null && (slide.image != null || slide.notes != null)) {
+                        FloatingActionButton(
+                            onClick = { if (!asking) askAssistant(slide) },
+                            modifier = Modifier.size(48.dp),
+                            shape = CircleShape,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                        ) {
+                            Icon(
+                                assistantIcon?.let { painterResource(it) } ?: rememberVectorPainter(Icons.AutoMirrored.Filled.Chat),
+                                contentDescription = stringResource(R.string.slides_ask_assistant),
+                                modifier = Modifier.size(24.dp),
+                            )
                         }
                     }
                 }
@@ -206,29 +223,27 @@ fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit) {
     }
 }
 
+/** Whether the slide is passed, or how close it is. */
 @Composable
-private fun SlideStatus(doc: LessonDocument, question: QuestionState?, modifier: Modifier) {
+private fun SlideStatus(doc: LessonDocument, question: QuestionState?) {
     val live = question as? QuestionState.Loaded
-    val passed = doc.isCompleted || live?.passed == true
     when {
-        passed -> Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.slides_passed), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge)
+        doc.isCompleted || live?.passed == true -> StatusBadge(stringResource(R.string.slides_passed)) {
+            Icon(Icons.Filled.CheckCircle, contentDescription = null, Modifier.fillMaxSize(), tint = MaterialTheme.colorScheme.primary)
         }
-        live != null && live.passCount > 0 -> Text(
+        live != null && live.passCount > 0 -> StatusBadge(
             pluralStringResource(R.plurals.slides_progress_to_pass, live.passCount, live.correctCount, live.passCount),
-            modifier,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        doc.hasQuestions -> Text(
-            doc.passQuestions?.toIntOrNull()?.let { pluralStringResource(R.plurals.lessons_right_to_pass, it, it) }
-                ?: stringResource(R.string.slides_has_questions),
-            modifier,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        else -> Box(modifier)
+        ) {
+            CircularProgressIndicator(progress = { live.correctCount.toFloat() / live.passCount }, Modifier.fillMaxSize(), strokeWidth = 3.dp)
+            Text("${live.correctCount}/${live.passCount}", style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun StatusBadge(label: String, content: @Composable BoxScope.() -> Unit) {
+    Surface(shape = CircleShape, shadowElevation = 4.dp) {
+        Box(Modifier.size(40.dp).clearAndSetSemantics { contentDescription = label }, contentAlignment = Alignment.Center, content = content)
     }
 }
 
@@ -245,7 +260,9 @@ private fun SlidePage(
 ) {
     var zoomed by remember { mutableStateOf<Bitmap?>(null) }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
+            // Room for the floating buttons, which a question's own empty corner already gives them.
+            .padding(bottom = if (question is QuestionState.Loaded) 0.dp else 64.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         slide.image?.let { image ->
@@ -375,7 +392,7 @@ private fun LoadedQuestion(
 
             grade?.let { Verdict(it) }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.align(Alignment.End)) {
                 when {
                     grade == null -> Button(onClick = onCheck, enabled = state.picked != null && !state.checking) {
                         if (state.checking) LoadingLogo(Modifier.size(18.dp), color = LocalContentColor.current)
@@ -411,13 +428,14 @@ private fun ChoiceRow(
     val container = when {
         grade != null && correct -> MaterialTheme.colorScheme.primaryContainer
         wrongPick -> MaterialTheme.colorScheme.errorContainer
-        picked -> MaterialTheme.colorScheme.secondaryContainer
+        picked -> MaterialTheme.colorScheme.primaryContainer
         else -> MaterialTheme.colorScheme.surface
     }
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(container)
+            .border(2.dp, if (picked && grade == null) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(12.dp))
             .selectable(selected = picked, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -427,7 +445,7 @@ private fun ChoiceRow(
         if (hideText && audio != null) {
             AudioButton(audio, stringResource(R.string.slides_listen))
         } else {
-            Markdown(text, Modifier.weight(1f))
+            Markdown(text, Modifier.weight(1f), selectable = false)
         }
         if (grade != null && correct) {
             Icon(Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.slides_correct_answer), tint = MaterialTheme.colorScheme.primary)

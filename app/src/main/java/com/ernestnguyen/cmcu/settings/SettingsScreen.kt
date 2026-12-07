@@ -165,7 +165,7 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 /** The app's own name, or null when it isn't on the phone. */
-private fun Context.appName(packageName: String): String? = try {
+internal fun Context.appName(packageName: String): String? = try {
     packageManager.getApplicationInfo(packageName, 0).loadLabel(packageManager).toString()
 } catch (_: PackageManager.NameNotFoundException) {
     null

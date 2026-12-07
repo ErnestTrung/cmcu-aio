@@ -31,6 +31,8 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
@@ -69,7 +71,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.exam.ExamAnswer
-import com.ernestnguyen.cmcu.edux.data.exam.ExamAvailability
+import com.ernestnguyen.cmcu.edux.data.exam.ExamAttempt
 import com.ernestnguyen.cmcu.edux.data.exam.ExamQuestion
 import com.ernestnguyen.cmcu.edux.data.exam.ExamResult
 import com.ernestnguyen.cmcu.edux.data.exam.Prompt
@@ -79,8 +81,12 @@ import com.ernestnguyen.cmcu.ui.common.Centered
 import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.edux.ui.common.Markdown
+import com.ernestnguyen.cmcu.lms.data.dateTimeLabel
 import com.ernestnguyen.cmcu.ui.common.MessageState
+import com.ernestnguyen.cmcu.ui.common.appLocale
 import com.ernestnguyen.cmcu.ui.common.resolve
+import java.time.Instant
+import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,7 +104,15 @@ fun ExamScreen(app: EduxContainer, route: ExamRoute, onBack: () -> Unit) {
             vm.noticeShown()
         }
     }
-    BackHandler(enabled = inProgress) { confirmLeave = true }
+    val viewingAttempt = (state.phase as? ExamPhase.Done)?.intro != null
+    val goBack = {
+        when {
+            inProgress -> confirmLeave = true
+            viewingAttempt -> vm.closeAttempt()
+            else -> onBack()
+        }
+    }
+    BackHandler(enabled = inProgress || viewingAttempt, onBack = goBack)
     if (confirmLeave) {
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
@@ -124,7 +138,7 @@ fun ExamScreen(app: EduxContainer, route: ExamRoute, onBack: () -> Unit) {
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = { if (inProgress) confirmLeave = true else onBack() }) {
+                    IconButton(onClick = goBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
@@ -137,7 +151,7 @@ fun ExamScreen(app: EduxContainer, route: ExamRoute, onBack: () -> Unit) {
             ExamPhase.Checking -> LoadingState(modifier)
             ExamPhase.Starting -> Busy(stringResource(R.string.exam_generating), modifier)
             ExamPhase.Grading -> Busy(stringResource(R.string.exam_grading), modifier)
-            is ExamPhase.Intro -> Intro(route.name, phase.availability, modifier, onStart = { vm.start(it) })
+            is ExamPhase.Intro -> Intro(route.name, phase, modifier, onStart = { vm.start(it) }, onOpenAttempt = vm::openAttempt)
             is ExamPhase.Taking -> Taking(state, vm, modifier)
             is ExamPhase.Done -> ResultView(phase.result, modifier, onDone = onBack)
         }
@@ -155,8 +169,9 @@ private fun Busy(message: String, modifier: Modifier) {
 }
 
 @Composable
-private fun Intro(name: String, availability: ExamAvailability, modifier: Modifier, onStart: (Context) -> Unit) {
+private fun Intro(name: String, intro: ExamPhase.Intro, modifier: Modifier, onStart: (Context) -> Unit, onOpenAttempt: (ExamAttempt) -> Unit) {
     val context = LocalContext.current
+    val availability = intro.availability
     var confirm by remember { mutableStateOf(false) }
     val canStart = availability.available && availability.attemptsLeft > 0
     Column(
@@ -167,12 +182,7 @@ private fun Intro(name: String, availability: ExamAvailability, modifier: Modifi
         Text(name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         availability.message?.let { Text(it) }
         availability.deadline?.let { Text(stringResource(R.string.exam_deadline, it), style = MaterialTheme.typography.bodyMedium) }
-        Text(stringResource(R.string.exam_attempts_used, availability.attemptsUsed, ExamAvailability.MAX_ATTEMPTS))
-        Text(
-            stringResource(R.string.exam_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Text(pluralStringResource(R.plurals.exam_attempts_left, availability.attemptsLeft, availability.attemptsLeft))
         Spacer(Modifier.height(8.dp))
         Button(onClick = { confirm = true }, enabled = canStart, modifier = Modifier.fillMaxWidth()) {
             Text(
@@ -182,6 +192,10 @@ private fun Intro(name: String, availability: ExamAvailability, modifier: Modifi
                     else -> stringResource(R.string.exam_start_test)
                 },
             )
+        }
+        if (intro.attempts.isNotEmpty()) {
+            Text(stringResource(R.string.exam_past_attempts), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
+            for (attempt in intro.attempts) AttemptCard(attempt, onClick = { onOpenAttempt(attempt) })
         }
     }
     if (confirm) {
@@ -195,6 +209,20 @@ private fun Intro(name: String, availability: ExamAvailability, modifier: Modifi
             },
             confirmButton = { TextButton(onClick = { confirm = false; onStart(context) }) { Text(stringResource(R.string.exam_start)) } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.exam_not_yet)) } },
+        )
+    }
+}
+
+@Composable
+private fun AttemptCard(attempt: ExamAttempt, onClick: () -> Unit) {
+    val locale = appLocale()
+    val date = attempt.completedAt?.let { dateTimeLabel(it, Instant.now(), ZoneId.systemDefault(), locale).resolve() }
+    ElevatedCard(onClick) {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            headlineContent = { Text(date?.replaceFirstChar { it.titlecase(locale) } ?: "—") },
+            supportingContent = attempt.durationSeconds?.let { { Text(stringResource(R.string.exam_took, clock(it.toInt()))) } },
+            trailingContent = { Text("${score(attempt.score)} / ${score(attempt.maxScore)}", style = MaterialTheme.typography.titleMedium) },
         )
     }
 }
@@ -262,7 +290,7 @@ private fun QuestionCard(number: Int, q: ExamQuestion, answer: ExamAnswer?, enab
                             if (q.hideOptionText && audio != null) {
                                 AudioButton(audio, stringResource(R.string.slides_listen))
                             } else {
-                                Markdown(text, Modifier.weight(1f))
+                                Markdown(text, Modifier.weight(1f), selectable = false)
                             }
                         }
                     }

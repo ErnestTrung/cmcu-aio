@@ -6,6 +6,7 @@ import android.util.Base64
 import android.util.Log
 import android.util.LruCache
 import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.edux.data.exam.ExamAttempt
 import com.ernestnguyen.cmcu.edux.data.exam.ExamAvailability
 import com.ernestnguyen.cmcu.edux.data.exam.ExamCodec
 import com.ernestnguyen.cmcu.edux.data.exam.ExamPaper
@@ -155,6 +156,12 @@ class EduxRepository(
 
     suspend fun submitExam(body: JsonObject): ExamResult =
         ExamCodec.result(apiCall(json) { slowApi.submitExam(body) }.requireOk())
+
+    suspend fun examHistory(modelId: String): List<ExamAttempt> =
+        ExamCodec.history(apiCall(json) { api.examHistory(modelId) }.requireOk())
+
+    suspend fun examResult(resultId: String): ExamResult =
+        ExamCodec.result(apiCall(json) { api.examResult(resultId) }.requireOk())
 
     suspend fun examPassage(sessionId: String): ByteArray =
         apiCall(json) { api.examPassage(sessionId) }.use { withContext(Dispatchers.IO) { it.bytes() } }

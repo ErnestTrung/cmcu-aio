@@ -1,9 +1,11 @@
 package com.ernestnguyen.cmcu.settings
 
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
 import androidx.core.os.LocaleListCompat
+import com.ernestnguyen.cmcu.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -21,11 +23,11 @@ enum class AppLanguage(val tag: String?) {
 }
 
 /** The app "Ask assistant" hands a slide to. [Choose] is the share sheet. */
-enum class Assistant(val packageName: String?) {
-    Gemini("com.google.android.apps.bard"),
-    ChatGpt("com.openai.chatgpt"),
-    Claude("com.anthropic.claude"),
-    Choose(null),
+enum class Assistant(val packageName: String?, @param:DrawableRes val icon: Int?) {
+    Gemini("com.google.android.apps.bard", R.drawable.ic_gemini),
+    ChatGpt("com.openai.chatgpt", R.drawable.ic_chatgpt),
+    Claude("com.anthropic.claude", R.drawable.ic_claude),
+    Choose(null, null),
 }
 
 /** The app's look, language and assistant. The first two apply through AppCompat, which recreates the activity when either changes. */

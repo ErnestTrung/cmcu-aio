@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.exam.ExamAnswer
+import com.ernestnguyen.cmcu.edux.data.exam.ExamAttempt
 import com.ernestnguyen.cmcu.edux.data.exam.ExamAvailability
 import com.ernestnguyen.cmcu.edux.data.exam.ExamCodec
 import com.ernestnguyen.cmcu.edux.data.exam.ExamPaper
@@ -20,6 +21,7 @@ import com.ernestnguyen.cmcu.ui.common.UiText
 import com.ernestnguyen.cmcu.ui.common.UserFacingException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,11 +37,13 @@ import java.util.zip.ZipInputStream
 
 sealed interface ExamPhase {
     data object Checking : ExamPhase
-    data class Intro(val availability: ExamAvailability) : ExamPhase
+    data class Intro(val availability: ExamAvailability, val attempts: List<ExamAttempt>) : ExamPhase
     data object Starting : ExamPhase
     data class Taking(val paper: ExamPaper) : ExamPhase
     data object Grading : ExamPhase
-    data class Done(val result: ExamResult) : ExamPhase
+
+    /** [intro] is where to go back to from a past attempt; a test just handed in has none. */
+    data class Done(val result: ExamResult, val intro: Intro? = null) : ExamPhase
 }
 
 sealed interface PassageState {
@@ -80,8 +84,35 @@ class ExamViewModel(app: EduxContainer, private val modelId: String) : ViewModel
     fun checkAvailability() {
         _state.update { it.copy(phase = ExamPhase.Checking) }
         viewModelScope.launch {
-            _state.update { it.copy(phase = ExamPhase.Intro(repo.examAvailability(modelId))) }
+            val attempts = async {
+                try {
+                    repo.examHistory(modelId)
+                } catch (e: IOException) {
+                    _state.update { it.copy(notice = e.userMessage) }
+                    emptyList()
+                }
+            }
+            val intro = ExamPhase.Intro(repo.examAvailability(modelId), attempts.await())
+            _state.update { it.copy(phase = intro) }
         }
+    }
+
+    fun openAttempt(attempt: ExamAttempt) {
+        val intro = _state.value.phase as? ExamPhase.Intro ?: return
+        _state.update { it.copy(phase = ExamPhase.Checking) }
+        viewModelScope.launch {
+            try {
+                val result = repo.examResult(attempt.resultId)
+                _state.update { it.copy(phase = ExamPhase.Done(result, intro)) }
+            } catch (e: IOException) {
+                _state.update { it.copy(phase = intro, notice = e.userMessage) }
+            }
+        }
+    }
+
+    fun closeAttempt() {
+        val intro = (_state.value.phase as? ExamPhase.Done)?.intro ?: return
+        _state.update { it.copy(phase = intro) }
     }
 
     fun start(context: Context) {

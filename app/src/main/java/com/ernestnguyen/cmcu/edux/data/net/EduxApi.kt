@@ -83,6 +83,14 @@ interface EduxApi {
     @PUT("exam/submit")
     suspend fun submitExam(@Body body: JsonObject): Envelope<JsonObject>
 
+    /** `{exam_history: [{result_id, score, max_score, completion_time, duration_seconds, …}]}`: the tests handed in so far. */
+    @GET("exam/history")
+    suspend fun examHistory(@Query("model_id") modelId: String): Envelope<JsonObject>
+
+    /** A past test's grading, shaped like what [submitExam] answers. */
+    @GET("exam/result/{id}")
+    suspend fun examResult(@Path("id") resultId: String): Envelope<JsonObject>
+
     /** The test's reading passage as a PDF, Word or text file. */
     @GET("exam/session/{sessionId}/passage")
     suspend fun examPassage(@Path("sessionId") sessionId: String): ResponseBody

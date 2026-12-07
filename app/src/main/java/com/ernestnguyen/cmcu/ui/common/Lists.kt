@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
@@ -52,6 +54,7 @@ fun <T> ListBody(
     /** For screens with rows of their own (a header card) that should show even when the list is empty. */
     showRowsWhenEmpty: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
+    listState: LazyListState = rememberLazyListState(),
     rows: LazyListScope.() -> Unit,
 ) {
     when {
@@ -61,7 +64,7 @@ fun <T> ListBody(
             if (state.items.isEmpty() && !showRowsWhenEmpty) {
                 MessageState(empty)
             } else {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, content = rows)
+                LazyColumn(Modifier.fillMaxSize(), listState, contentPadding, content = rows)
             }
         }
     }

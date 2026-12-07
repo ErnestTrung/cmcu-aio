@@ -12,6 +12,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
+import java.time.Instant
 
 /** A spoken prompt: listening questions hide their text and only give the audio. */
 data class Prompt(val text: String, val audioUrl: String?, val hideText: Boolean)
@@ -75,6 +76,15 @@ data class ExamAvailability(
         const val MAX_ATTEMPTS = 3
     }
 }
+
+/** A test already handed in. */
+data class ExamAttempt(
+    val resultId: String,
+    val score: Double,
+    val maxScore: Double,
+    val completedAt: Instant?,
+    val durationSeconds: Long?,
+)
 
 data class ExamResult(
     val totalScore: Double,
@@ -197,6 +207,18 @@ object ExamCodec {
         deadline = deadline?.text("exam_deadline"),
         attemptsUsed = (attempts?.get("attempt_count") as? JsonPrimitive)?.intOrNull ?: 0,
     )
+
+    /** Newest first. */
+    fun history(data: JsonObject): List<ExamAttempt> = data.array("exam_history").orEmpty().mapNotNull { e ->
+        val o = e as? JsonObject ?: return@mapNotNull null
+        ExamAttempt(
+            resultId = o.text("result_id") ?: return@mapNotNull null,
+            score = o.number("score") ?: 0.0,
+            maxScore = o.number("max_score") ?: 0.0,
+            completedAt = o.number("completion_time")?.let { Instant.ofEpochSecond(it.toLong()) },
+            durationSeconds = o.number("duration_seconds")?.toLong(),
+        )
+    }.sortedByDescending { it.completedAt }
 
     fun result(data: JsonObject): ExamResult {
         val summary = data.obj("grading_summary") ?: data.obj("scores")

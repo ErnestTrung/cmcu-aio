@@ -1,6 +1,7 @@
 package com.ernestnguyen.cmcu.edux
 
 import com.ernestnguyen.cmcu.edux.data.exam.ExamAnswer
+import com.ernestnguyen.cmcu.edux.data.exam.ExamAttempt
 import com.ernestnguyen.cmcu.edux.data.exam.ExamCodec
 import com.ernestnguyen.cmcu.edux.data.exam.ExamQuestion
 import kotlinx.serialization.json.Json
@@ -10,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 class ExamCodecTest {
     // Shaped like the `data` of POST /exam/start, as the website's test component reads it.
@@ -80,6 +82,30 @@ class ExamCodecTest {
         val essay = ExamCodec.paper(start).questions[2]
         assertFalse(ExamCodec.isAnswered(essay, ExamAnswer.Text(" ")))
         assertFalse(ExamCodec.isAnswered(essay, null))
+    }
+
+    // Shaped like the `data` of GET /exam/history, as the website's history component reads it.
+    @Test
+    fun historyIsNewestFirstAndSkipsWhatCantBeOpened() {
+        val history = ExamCodec.history(
+            Json.parseToJsonElement(
+                """
+                {"exam_history":[
+                  {"result_id":"old","score":6,"max_score":10,"percentage":60,"completion_time":1764000000,"duration_seconds":125},
+                  {"score":1,"max_score":10,"completion_time":1764000001},
+                  {"result_id":"new","score":8.5,"max_score":10,"completion_time":1765000000.5,"duration_seconds":null}
+                ],"statistics":null}
+                """,
+            ).jsonObject,
+        )
+        assertEquals(
+            listOf(
+                ExamAttempt("new", 8.5, 10.0, Instant.ofEpochSecond(1765000000), null),
+                ExamAttempt("old", 6.0, 10.0, Instant.ofEpochSecond(1764000000), 125),
+            ),
+            history,
+        )
+        assertTrue(ExamCodec.history(Json.parseToJsonElement("""{"exam_history":null}""").jsonObject).isEmpty())
     }
 
     @Test

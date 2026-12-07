@@ -262,7 +262,7 @@
     <string name="lessons_none">Gia sư này chưa có bài học nào.</string>
     <string name="lessons_only_test">Gia sư này có bài kiểm tra nhưng chưa có slide.</string>
     <string name="lessons_test">Bài kiểm tra</string>
-    <string name="lessons_test_detail">Bài kiểm tra có giờ, tạo từ các slide này</string>
+    <string name="lessons_take_test">Làm bài kiểm tra</string>
     <string name="lessons_slide">Slide %s</string>
     <string name="lessons_untitled">Không có tiêu đề</string>
     <string name="lessons_video">Video</string>
@@ -270,14 +270,14 @@
         <item quantity="other">Cần %d câu đúng để qua</item>
     </plurals>
     <string name="lessons_completed">Đã hoàn thành bài học</string>
-    <string name="lessons_continue">Học tiếp (slide %1$d/%2$d)</string>
+    <string name="lessons_continue">Học tiếp</string>
+    <string name="lessons_progress">Hoàn thành %1$d/%2$d</string>
     <string name="slides_position">%1$d/%2$d · %3$s</string>
     <string name="slides_none">Gia sư này chưa có slide nào.</string>
     <string name="slides_passed">Đã qua</string>
     <plurals name="slides_progress_to_pass">
         <item quantity="other">Đã đúng %1$d/%2$d câu cần để qua</item>
     </plurals>
-    <string name="slides_has_questions">Có câu hỏi</string>
     <string name="slides_no_content">Slide này chưa có nội dung.</string>
     <string name="slides_ask_assistant">Hỏi trợ lý</string>
     <string name="slides_notes">Ghi chú bài học</string>
@@ -315,8 +315,10 @@
     <string name="exam_generating">Đang tạo bài kiểm tra…</string>
     <string name="exam_grading">Đang chấm… bài tự luận có thể mất một phút</string>
     <string name="exam_deadline">Hạn chót: %s</string>
-    <string name="exam_attempts_used">Đã dùng %1$d/%2$d lượt</string>
-    <string name="exam_intro">Đề mới được tạo khi bạn bắt đầu và đồng hồ chạy ngay. Trả lời hết các câu để nộp bài; nếu hết giờ, những câu đã trả lời sẽ được nộp. Chỉ khi nộp bài mới tính một lượt.</string>
+    <plurals name="exam_attempts_left">
+        <item quantity="other">Còn %d lượt</item>
+    </plurals>
+    <string name="exam_past_attempts">Các lần làm trước</string>
     <string name="exam_not_available">Chưa mở</string>
     <string name="exam_no_attempts">Đã hết lượt</string>
     <string name="exam_start_test">Bắt đầu làm bài</string>

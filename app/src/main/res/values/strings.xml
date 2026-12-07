@@ -271,7 +271,7 @@
     <string name="lessons_none">This tutor has no lessons yet.</string>
     <string name="lessons_only_test">This tutor has a test but no slides.</string>
     <string name="lessons_test">Lesson test</string>
-    <string name="lessons_test_detail">A timed test made from these slides</string>
+    <string name="lessons_take_test">Take a test</string>
     <string name="lessons_slide">Slide %s</string>
     <string name="lessons_untitled">Untitled</string>
     <string name="lessons_video">Video</string>
@@ -280,7 +280,9 @@
         <item quantity="other">%d right answers to pass</item>
     </plurals>
     <string name="lessons_completed">Lesson completed</string>
-    <string name="lessons_continue">Continue lesson (slide %1$d/%2$d)</string>
+    <string name="lessons_continue">Continue lesson</string>
+    <!-- A fraction, which reads the same whatever the count. -->
+    <string name="lessons_progress" tools:ignore="PluralsCandidate">%1$d/%2$d completed</string>
     <string name="slides_position">%1$d of %2$d · %3$s</string>
     <string name="slides_none">This tutor has no slides yet.</string>
     <string name="slides_passed">Passed</string>
@@ -288,7 +290,6 @@
         <item quantity="one">%1$d of %2$d right answer to pass</item>
         <item quantity="other">%1$d of %2$d right answers to pass</item>
     </plurals>
-    <string name="slides_has_questions">Has questions</string>
     <string name="slides_no_content">This slide has no content yet.</string>
     <string name="slides_ask_assistant">Ask assistant</string>
     <string name="slides_notes">Lesson notes</string>
@@ -328,8 +329,11 @@
     <string name="exam_generating">Generating your test…</string>
     <string name="exam_grading">Grading… essays can take a minute</string>
     <string name="exam_deadline">Deadline: %s</string>
-    <string name="exam_attempts_used">Attempts used: %1$d of %2$d</string>
-    <string name="exam_intro">A new paper is generated when you start and the timer begins straight away. Answer every question to submit; if time runs out, what you\'ve answered is handed in. Only submitting uses an attempt.</string>
+    <plurals name="exam_attempts_left">
+        <item quantity="one">%d attempt left</item>
+        <item quantity="other">%d attempts left</item>
+    </plurals>
+    <string name="exam_past_attempts">Past attempts</string>
     <string name="exam_not_available">Not available</string>
     <string name="exam_no_attempts">No attempts left</string>
     <string name="exam_start_test">Start test</string>
