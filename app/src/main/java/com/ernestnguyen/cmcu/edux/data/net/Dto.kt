@@ -35,8 +35,6 @@ data class User(
     /** "user" for students; "teacher", "manager", "director" or "admin" otherwise. */
     val role: String? = null,
     val avatar: String? = null,
-    /** Sent in the Socket.IO `user-join` so the server knows which streams are ours. */
-    @SerialName("socket_token") val socketToken: String? = null,
 )
 
 @Serializable
@@ -66,7 +64,7 @@ data class TutorModel(
 @Serializable
 data class DocumentSummary(val documents: List<LessonDocument> = emptyList())
 
-/** One slide (or video) in a tutor's lesson. Each slide has its own tutor chat. */
+/** One slide (or video) in a tutor's lesson. */
 @Serializable
 data class LessonDocument(
     val id: FlexString,
@@ -85,11 +83,10 @@ data class LessonDocument(
     val hasQuestions: Boolean get() = !isVideo && passQuestions?.toIntOrNull() != 0
 }
 
-/** `GET /api/v1/sessions/exist`: [id] is the lesson session, [chatId] its tutor chat once one was opened. */
+/** `GET /api/v1/sessions/exist`: [id] is the lesson session. */
 @Serializable
 data class SessionLookup(
     val id: FlexString? = null,
-    @SerialName("session_id") val chatId: FlexString? = null,
     val status: String? = null,
 )
 
@@ -101,12 +98,3 @@ data class SessionInit(
 
 @Serializable
 data class IdOnly(val id: FlexString? = null)
-
-@Serializable
-data class ChatSessionRequest(val title: String, val id: String)
-
-@Serializable
-data class ChatSessionCreated(@SerialName("session_id") val chatId: FlexString? = null)
-
-@Serializable
-data class CompletionStarted(@SerialName("task_id") val taskId: String? = null)

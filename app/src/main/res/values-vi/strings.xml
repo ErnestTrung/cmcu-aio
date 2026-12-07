@@ -42,7 +42,6 @@
     <string name="edux_error_empty">EduX không gửi lại gì</string>
     <string name="edux_error_sign_in">EduX không cho bạn đăng nhập</string>
     <string name="edux_error_no_lesson_session">EduX không bắt đầu được phiên học</string>
-    <string name="edux_error_no_chat">EduX không tạo được cuộc trò chuyện</string>
     <string name="edux_error_no_questions">EduX không tạo được câu hỏi nào</string>
 
     <!-- E-Learning. -->
@@ -249,15 +248,7 @@
     <string name="signin_state_mismatch">Phản hồi của Microsoft không khớp với lần đăng nhập này.</string>
     <string name="signin_no_code">Microsoft không gửi mã đăng nhập.</string>
 
-    <!-- EduX tutor chat. -->
-    <string name="chat_ask">Hỏi gia sư</string>
-    <string name="chat_send">Gửi</string>
-    <string name="chat_stop">Dừng</string>
-    <string name="chat_get_answer">Nhận câu trả lời của gia sư</string>
-    <string name="chat_error_open">Không mở được cuộc trò chuyện này</string>
-    <string name="chat_error_unreachable">Không kết nối được với gia sư</string>
-    <string name="chat_error_live">Không kết nối được với trò chuyện trực tiếp</string>
-    <string name="chat_error_no_answer">Gia sư không trả lời được</string>
+    <!-- EduX audio. -->
     <string name="audio_failed">Không phát được âm thanh</string>
 
     <!-- EduX tutors and their lessons. -->
@@ -286,6 +277,7 @@
     </plurals>
     <string name="slides_has_questions">Có câu hỏi</string>
     <string name="slides_no_content">Slide này chưa có nội dung.</string>
+    <string name="slides_ask_assistant">Hỏi trợ lý</string>
     <string name="slides_notes">Ghi chú bài học</string>
     <string name="slides_show_notes">Hiện ghi chú</string>
     <string name="slides_hide_notes">Ẩn ghi chú</string>

@@ -85,7 +85,7 @@ class SlidesViewModel(app: EduxContainer, private val modelId: String) : ViewMod
         }
     }
 
-    /** Refreshes slide statuses quietly, e.g. after coming back from the tutor chat. */
+    /** Refreshes slide statuses quietly, e.g. after coming back from another app. */
     fun refreshStatuses() {
         viewModelScope.launch {
             runCatching { repo.lessons(modelId) }.onSuccess { docs ->

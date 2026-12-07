@@ -64,12 +64,6 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
-    implementation(libs.socket.io.client) {
-        // It pins OkHttp 3.12; the catalog's OkHttp 4 replaces it.
-        exclude(group = "com.squareup.okhttp3")
-        // Android ships org.json.
-        exclude(group = "org.json", module = "json")
-    }
 
     implementation(libs.markwon.core)
     implementation(libs.markwon.ext.latex)

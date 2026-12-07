@@ -47,7 +47,6 @@
     <string name="edux_error_empty">EduX sent nothing back</string>
     <string name="edux_error_sign_in">EduX wouldn\'t sign you in</string>
     <string name="edux_error_no_lesson_session">EduX didn\'t start a lesson session</string>
-    <string name="edux_error_no_chat">EduX didn\'t create a chat</string>
     <string name="edux_error_no_questions">EduX didn\'t make any questions</string>
 
     <!-- E-Learning. -->
@@ -257,15 +256,7 @@
     <string name="signin_state_mismatch">Microsoft\'s answer didn\'t match this sign-in.</string>
     <string name="signin_no_code">Microsoft didn\'t send a sign-in code.</string>
 
-    <!-- EduX tutor chat. -->
-    <string name="chat_ask">Ask the tutor</string>
-    <string name="chat_send">Send</string>
-    <string name="chat_stop">Stop</string>
-    <string name="chat_get_answer">Get the tutor\'s answer</string>
-    <string name="chat_error_open">Couldn\'t open this chat</string>
-    <string name="chat_error_unreachable">Couldn\'t reach the tutor</string>
-    <string name="chat_error_live">Couldn\'t connect to the live chat</string>
-    <string name="chat_error_no_answer">The tutor couldn\'t answer</string>
+    <!-- EduX audio. -->
     <string name="audio_failed">Can\'t play audio</string>
 
     <!-- EduX tutors and their lessons. -->
@@ -297,6 +288,7 @@
     </plurals>
     <string name="slides_has_questions">Has questions</string>
     <string name="slides_no_content">This slide has no content yet.</string>
+    <string name="slides_ask_assistant">Ask assistant</string>
     <string name="slides_notes">Lesson notes</string>
     <string name="slides_show_notes">Show notes</string>
     <string name="slides_hide_notes">Hide notes</string>

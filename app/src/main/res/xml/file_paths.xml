@@ -4,4 +4,6 @@
     <cache-path name="lms" path="lms/" />
     <!-- ElearningRepository.download saves course material PDFs here. -->
     <cache-path name="elearning" path="elearning/" />
+    <!-- slideShare saves the slide handed to the assistant here. -->
+    <cache-path name="edux" path="edux/" />
 </paths>

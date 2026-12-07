@@ -5,7 +5,6 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.ernestnguyen.cmcu.edux.EduxContainer
-import com.ernestnguyen.cmcu.edux.ui.chat.ChatScreen
 import com.ernestnguyen.cmcu.edux.ui.exam.ExamScreen
 import com.ernestnguyen.cmcu.edux.ui.lessons.LessonsScreen
 import com.ernestnguyen.cmcu.edux.ui.lessons.SlidesScreen
@@ -16,9 +15,6 @@ data class LessonsRoute(val modelId: String, val name: String, val hasTest: Bool
 
 @Serializable
 data class SlidesRoute(val modelId: String, val name: String, val index: Int)
-
-@Serializable
-data class ChatRoute(val modelId: String, val documentId: String, val title: String)
 
 @Serializable
 data class ExamRoute(val modelId: String, val name: String)
@@ -36,16 +32,7 @@ fun NavGraphBuilder.eduxScreens(app: EduxContainer, nav: NavController) {
         )
     }
     composable<SlidesRoute> { entry ->
-        val route = entry.toRoute<SlidesRoute>()
-        SlidesScreen(
-            app,
-            route,
-            onBack = { nav.popBackStack() },
-            onAskTutor = { doc -> nav.navigate(ChatRoute(route.modelId, doc.id, doc.title ?: "Slide ${doc.number ?: ""}".trim())) },
-        )
-    }
-    composable<ChatRoute> { entry ->
-        ChatScreen(app, entry.toRoute<ChatRoute>(), onBack = { nav.popBackStack() })
+        SlidesScreen(app, entry.toRoute<SlidesRoute>(), onBack = { nav.popBackStack() })
     }
     composable<ExamRoute> { entry ->
         ExamScreen(app, entry.toRoute<ExamRoute>(), onBack = { nav.popBackStack() })

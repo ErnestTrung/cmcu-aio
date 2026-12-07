@@ -3,7 +3,6 @@ package com.ernestnguyen.cmcu.edux
 import android.content.Context
 import com.ernestnguyen.cmcu.edux.data.EduxRepository
 import com.ernestnguyen.cmcu.edux.data.Session
-import com.ernestnguyen.cmcu.edux.data.chat.ChatSocket
 import com.ernestnguyen.cmcu.edux.data.net.API_BASE_URL
 import com.ernestnguyen.cmcu.edux.data.net.EduxApi
 import com.ernestnguyen.cmcu.edux.data.net.FallbackDns
@@ -44,8 +43,7 @@ class EduxContainer(context: Context) {
     // Test grading runs AI over essays before answering, well past the usual read timeout.
     private val slowApi: EduxApi = api(http.newBuilder().readTimeout(5, TimeUnit.MINUTES).build())
 
-    val socket = ChatSocket(http, json)
-    val session: Session = Session(context, api, cookies, socket, json)
+    val session: Session = Session(context, api, cookies, json)
     val repository = EduxRepository(api, slowApi, http, json)
 
     private fun api(client: OkHttpClient): EduxApi = Retrofit.Builder()

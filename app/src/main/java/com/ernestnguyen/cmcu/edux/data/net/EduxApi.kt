@@ -13,8 +13,6 @@ import retrofit2.http.Query
 
 const val SITE_URL = "https://edux.cmcu.edu.vn"
 const val API_BASE_URL = "$SITE_URL/api/"
-const val SOCKET_URL = "https://api-edux.cmcu.edu.vn"
-const val SOCKET_PATH = "/ws/socket.io"
 
 /**
  * The slice of the EduX web API a student needs, as the website's own bundle calls it.
@@ -68,20 +66,6 @@ interface EduxApi {
 
     @POST("api/v1/sessions/init")
     suspend fun initSession(@Body body: SessionInit): IdOnly
-
-    @POST("api/v1/sessions")
-    suspend fun createChatSession(@Body body: ChatSessionRequest): ChatSessionCreated
-
-    /** An Open WebUI chat: `{id, title, chat: {models, history: {messages, currentId}, …}}`. */
-    @GET("chat/proxy/chats/{id}")
-    suspend fun chat(@Path("id") chatId: String): JsonObject
-
-    @POST("chat/proxy/chats/{id}")
-    suspend fun saveChat(@Path("id") chatId: String, @Body body: JsonObject): JsonElement
-
-    /** Starts generation; the reply itself arrives over the socket as `chat-events`. */
-    @POST("chat/proxy/completions")
-    suspend fun completion(@Body body: JsonObject): CompletionStarted
 
     /** `{is_available, status, message, exam_deadline}` for a tutor's test. */
     @GET("exam/deadline/check/{modelId}")

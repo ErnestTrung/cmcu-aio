@@ -11,7 +11,6 @@ import com.ernestnguyen.cmcu.edux.data.exam.ExamCodec
 import com.ernestnguyen.cmcu.edux.data.exam.ExamPaper
 import com.ernestnguyen.cmcu.edux.data.exam.ExamResult
 import com.ernestnguyen.cmcu.edux.data.net.ApiException
-import com.ernestnguyen.cmcu.edux.data.net.ChatSessionRequest
 import com.ernestnguyen.cmcu.edux.data.net.EduxApi
 import com.ernestnguyen.cmcu.edux.data.net.Envelope
 import com.ernestnguyen.cmcu.edux.data.net.LessonDocument
@@ -119,21 +118,8 @@ class EduxRepository(
     }
 
     /**
-     * Finds the tutor chat for one lesson slide, creating it if the student never opened it,
-     * in the same three steps as the website's lesson viewer.
-     */
-    suspend fun lessonChatId(modelId: String, documentId: String, title: String): String = apiCall(json) {
-        val found = api.findSession(documentId)
-        found.chatId?.let { return@apiCall it }
-        val lessonSession = found.id ?: api.initSession(SessionInit(modelId, documentId)).id
-            ?: throw ApiException(0, UiText(R.string.edux_error_no_lesson_session))
-        api.createChatSession(ChatSessionRequest(title, lessonSession)).chatId
-            ?: throw ApiException(0, UiText(R.string.edux_error_no_chat))
-    }
-
-    /**
-     * The lesson session that owns a slide's questions. The website reuses the session the chat
-     * hangs off, and only starts one when the student has never opened the slide.
+     * The lesson session that owns a slide's questions. Like the website, only starts one when the
+     * student has never opened the slide.
      */
     suspend fun lessonSessionId(modelId: String, documentId: String): String = apiCall(json) {
         api.findSession(documentId).id ?: api.initSession(SessionInit(modelId, documentId)).id
@@ -153,15 +139,6 @@ class EduxRepository(
         SlideQuestionCodec.audio(
             runCatching { apiCall(json) { api.questionAudio("slide", "$documentId:$questionId") } }.getOrNull(),
         )
-
-    suspend fun chat(chatId: String): JsonObject = apiCall(json) { api.chat(chatId) }
-
-    suspend fun saveChat(chatId: String, body: JsonObject) {
-        apiCall(json) { api.saveChat(chatId, body) }
-    }
-
-    /** Returns the task id, which is what stopping a reply needs. */
-    suspend fun startCompletion(body: JsonObject): String? = apiCall(json) { api.completion(body) }.taskId
 
     suspend fun examAvailability(modelId: String): ExamAvailability = coroutineScope {
         // Either check failing leaves the website's default in place rather than blocking the test.

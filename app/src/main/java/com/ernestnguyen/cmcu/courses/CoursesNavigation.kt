@@ -17,7 +17,6 @@ import androidx.navigation.toRoute
 import com.ernestnguyen.cmcu.AppContainer
 import com.ernestnguyen.cmcu.auth.MicrosoftSignInScreen
 import com.ernestnguyen.cmcu.edux.data.Session as EduxSession
-import com.ernestnguyen.cmcu.edux.ui.ChatRoute
 import com.ernestnguyen.cmcu.edux.ui.ExamRoute
 import com.ernestnguyen.cmcu.edux.ui.LessonsRoute
 import com.ernestnguyen.cmcu.edux.ui.SlidesRoute
@@ -133,7 +132,7 @@ fun CoursesSignOutEffect(app: AppContainer, nav: NavController) {
 }
 
 private fun NavDestination.needsEdux() = hasRoute<SubjectRoute>() || hasRoute<LessonsRoute>() ||
-    hasRoute<SlidesRoute>() || hasRoute<ChatRoute>() || hasRoute<ExamRoute>()
+    hasRoute<SlidesRoute>() || hasRoute<ExamRoute>()
 
 private fun NavDestination.needsLms() = hasRoute<SubjectRoute>() || hasRoute<LmsAssignmentRoute>() ||
     hasRoute<LmsPageRoute>() || hasRoute<LmsWebRoute>()

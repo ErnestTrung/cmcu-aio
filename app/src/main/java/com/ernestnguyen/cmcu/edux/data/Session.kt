@@ -3,7 +3,6 @@ package com.ernestnguyen.cmcu.edux.data
 import android.content.Context
 import androidx.core.content.edit
 import com.ernestnguyen.cmcu.R
-import com.ernestnguyen.cmcu.edux.data.chat.ChatSocket
 import com.ernestnguyen.cmcu.edux.data.net.ApiException
 import com.ernestnguyen.cmcu.edux.data.net.EduxApi
 import com.ernestnguyen.cmcu.edux.data.net.MicrosoftCode
@@ -28,7 +27,6 @@ class Session(
     context: Context,
     private val api: EduxApi,
     private val cookies: PersistentCookieJar,
-    private val socket: ChatSocket,
     private val json: Json,
 ) {
     sealed interface State {
@@ -41,8 +39,6 @@ class Session(
 
     private val _state = MutableStateFlow(initialState())
     val state: StateFlow<State> = _state
-
-    val user: User? get() = (_state.value as? State.SignedIn)?.user
 
     /** Refreshes the cached user. Offline keeps the cached one; a dead session signs out. */
     suspend fun refresh() {
@@ -77,7 +73,6 @@ class Session(
     /** Called from OkHttp threads when any request comes back 401. */
     fun expire() {
         cookies.clear()
-        socket.disconnect()
         prefs.edit { remove(KEY_USER) }
         _state.value = State.SignedOut
     }

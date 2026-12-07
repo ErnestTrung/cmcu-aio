@@ -45,6 +45,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -91,12 +93,14 @@ import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import com.ernestnguyen.cmcu.ui.common.LoadingState
 import com.ernestnguyen.cmcu.edux.ui.common.Markdown
 import com.ernestnguyen.cmcu.ui.common.MessageState
+import com.ernestnguyen.cmcu.ui.common.UiText
 import com.ernestnguyen.cmcu.ui.common.resolve
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit, onAskTutor: (LessonDocument) -> Unit) {
+fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit) {
     val vm = viewModel { SlidesViewModel(app, route.modelId) }
     val state by vm.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
@@ -109,8 +113,25 @@ fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit, onA
     LaunchedEffect(pager.currentPage, docs.size) { vm.visit(pager.currentPage) }
     val current = docs.getOrNull(pager.currentPage)
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    var asking by remember { mutableStateOf(false) }
+
+    fun askAssistant(slide: SlideContent) {
+        asking = true
+        scope.launch {
+            try {
+                context.openAssistant(slideShare(context, app.repository, slide))
+            } catch (_: IOException) {
+                launch { snackbar.showSnackbar(UiText(R.string.common_download_failed).resolve(context)) }
+            } finally {
+                asking = false
+            }
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {
@@ -140,9 +161,10 @@ fun SlidesScreen(app: EduxContainer, route: SlidesRoute, onBack: () -> Unit, onA
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         SlideStatus(current, state.questions[current.id], Modifier.weight(1f))
-                        Button(onClick = { onAskTutor(current) }) {
+                        val slide = (state.slides[current.id] as? SlideState.Loaded)?.content
+                        Button(onClick = { slide?.let(::askAssistant) }, enabled = !asking && (slide?.image ?: slide?.notes) != null) {
                             Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null)
-                            Text(stringResource(R.string.chat_ask), Modifier.padding(start = 8.dp))
+                            Text(stringResource(R.string.slides_ask_assistant), Modifier.padding(start = 8.dp))
                         }
                     }
                 }
@@ -225,8 +247,7 @@ private fun SlidePage(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         slide.image?.let { image ->
-            // Twice the screen width leaves room to zoom in before it blurs.
-            val maxWidth = LocalContext.current.resources.displayMetrics.widthPixels.coerceAtLeast(720) * 2
+            val maxWidth = LocalContext.current.slideMaxWidth
             val bitmap by produceState<Bitmap?>(null, image) {
                 value = runCatching { app.repository.slideBitmap(image, maxWidth) }
                     .onFailure { Log.w("SlidesScreen", "Couldn't show slide ${slide.id}", it) }
