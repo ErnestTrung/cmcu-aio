@@ -1,9 +1,11 @@
 package com.ernestnguyen.cmcu.settings
 
+import android.content.ClipboardManager
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -55,6 +57,14 @@ class SettingsScreenTest {
         } finally {
             settings.setAssistant(before)
         }
+    }
+
+    @Test
+    fun copyingTheTutorPromptPutsItOnTheClipboard() {
+        show()
+        compose.onNodeWithContentDescription(context.getString(R.string.settings_tutor_prompt_copy)).performScrollTo().performClick()
+        val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
+        assertEquals(context.getString(R.string.settings_tutor_prompt_text), clip?.getItemAt(0)?.text)
     }
 
     private fun show() {

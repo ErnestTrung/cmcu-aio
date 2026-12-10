@@ -1,9 +1,12 @@
 package com.ernestnguyen.cmcu.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -16,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -129,6 +134,24 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onSignOut: () -> U
                     }
                 }
             }
+            val tutorPrompt = stringResource(R.string.settings_tutor_prompt_text)
+            OutlinedTextField(
+                value = tutorPrompt,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text(stringResource(R.string.settings_tutor_prompt)) },
+                trailingIcon = {
+                    IconButton(onClick = {
+                        context.getSystemService(ClipboardManager::class.java)
+                            .setPrimaryClip(ClipData.newPlainText(context.getString(R.string.settings_tutor_prompt), tutorPrompt))
+                        Toast.makeText(context, R.string.settings_tutor_prompt_copied, Toast.LENGTH_SHORT).show()
+                    }) {
+                        Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.settings_tutor_prompt_copy))
+                    }
+                },
+                maxLines = 6,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
 
             SectionHeader(stringResource(R.string.settings_notifications))
             ListItem(
