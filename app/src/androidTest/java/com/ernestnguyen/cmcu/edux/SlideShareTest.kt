@@ -7,6 +7,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ernestnguyen.cmcu.container
 import com.ernestnguyen.cmcu.edux.data.SlideContent
+import com.ernestnguyen.cmcu.edux.data.slide.SlideGrade
+import com.ernestnguyen.cmcu.edux.data.slide.SlideQuestion
+import com.ernestnguyen.cmcu.edux.ui.lessons.QuestionState
+import com.ernestnguyen.cmcu.edux.ui.lessons.questionText
 import com.ernestnguyen.cmcu.edux.ui.lessons.slideShare
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -41,9 +45,30 @@ class SlideShareTest {
         assertThrows(IOException::class.java) { share(SlideContent("42", "Slide", "not base64!", null, null)) }
     }
 
+    @Test
+    fun anUnansweredQuestionCopiesItsChoices() {
+        assertEquals("Q?\n\nA. one\nB. two", context.questionText(QuestionState.Loaded(QUESTION)))
+    }
+
+    @Test
+    fun aRightAnswerCopiesTheAnswerAndExplanation() {
+        val state = QuestionState.Loaded(QUESTION, picked = "B", grade = grade(isCorrect = true, explanation = "Because."))
+        assertEquals("Q?\n\nA. one\nB. two\n\nCorrect answer: B.\nExplanation: Because.", context.questionText(state))
+    }
+
+    @Test
+    fun aWrongAnswerCopiesThePickAndTheRightOne() {
+        val state = QuestionState.Loaded(QUESTION, picked = "A", grade = grade(isCorrect = false, explanation = null))
+        assertEquals("Q?\n\nA. one\nB. two\n\nI chose A, correct answer is B.", context.questionText(state))
+    }
+
+    private fun grade(isCorrect: Boolean, explanation: String?) = SlideGrade(isCorrect, "B", "two", explanation, false, null, null)
+
     private fun share(slide: SlideContent) = runBlocking { slideShare(context, context.container.edux.repository, slide) }
 
     private companion object {
+        val QUESTION = SlideQuestion("1", "Q?", listOf("A" to "one", "B" to "two"), 0, 0, hideText = false, hideChoiceText = false)
+
         /** One pixel. */
         const val PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
     }

@@ -298,6 +298,11 @@
     <string name="slides_listen">Listen</string>
     <string name="slides_listen_question">Listen to the question</string>
     <string name="slides_question">Question</string>
+    <string name="slides_copy_question">Copy question</string>
+    <string name="slides_copied">Copied question and answers</string>
+    <string name="slides_copy_explanation">Explanation: %s</string>
+    <string name="slides_copy_wrong">I chose %1$s, correct answer is %2$s.</string>
+    <string name="slides_copy_wrong_unknown">I chose %s, which is wrong.</string>
     <!-- A fraction, which reads the same whatever the count. -->
     <string name="slides_question_progress" tools:ignore="PluralsCandidate">%1$d/%2$d right to pass</string>
     <string name="slides_check">Check</string>

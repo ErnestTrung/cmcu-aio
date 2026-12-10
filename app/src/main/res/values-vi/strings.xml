@@ -286,6 +286,11 @@
     <string name="slides_listen">Nghe</string>
     <string name="slides_listen_question">Nghe câu hỏi</string>
     <string name="slides_question">Câu hỏi</string>
+    <string name="slides_copy_question">Sao chép câu hỏi</string>
+    <string name="slides_copied">Đã sao chép câu hỏi và đáp án</string>
+    <string name="slides_copy_explanation">Giải thích: %s</string>
+    <string name="slides_copy_wrong">Tôi chọn %1$s, đáp án đúng là %2$s.</string>
+    <string name="slides_copy_wrong_unknown">Tôi chọn %s, nhưng sai.</string>
     <string name="slides_question_progress">Đúng %1$d/%2$d để qua</string>
     <string name="slides_check">Kiểm tra</string>
     <string name="slides_next_slide">Slide tiếp theo</string>

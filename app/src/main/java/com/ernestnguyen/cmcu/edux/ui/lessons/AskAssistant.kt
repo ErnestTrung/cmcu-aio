@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import androidx.core.app.ShareCompat
 import androidx.core.content.FileProvider
+import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.edux.data.EduxRepository
 import com.ernestnguyen.cmcu.edux.data.SlideContent
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +34,22 @@ internal suspend fun slideShare(context: Context, repo: EduxRepository, slide: S
     for (file in files) share.addStream(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
     return share.intent
 }
+
+/** [state]'s question and choices as plain text to paste to an assistant, with the student's answer and the verdict once graded. */
+internal fun Context.questionText(state: QuestionState.Loaded): String = buildString {
+    appendLine(state.question.text).appendLine()
+    for ((letter, text) in state.question.choices) appendLine("$letter. $text")
+    val grade = state.grade ?: return@buildString
+    appendLine()
+    appendLine(
+        when {
+            grade.isCorrect -> getString(R.string.slides_correct_answer_was, grade.correctAnswer ?: state.picked)
+            grade.correctAnswer != null -> getString(R.string.slides_copy_wrong, state.picked, grade.correctAnswer)
+            else -> getString(R.string.slides_copy_wrong_unknown, state.picked)
+        },
+    )
+    grade.explanation?.let { appendLine(getString(R.string.slides_copy_explanation, it)) }
+}.trimEnd()
 
 /** Sends [share] to the app [packageName] names, or to whichever the student picks without one or when it isn't installed. */
 internal fun Context.openAssistant(share: Intent, packageName: String?) {
