@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Assignment
@@ -223,7 +225,7 @@ fun CoursesScreen(
         app.savedSubjects.save(
             subjects.filterNot { vm.isHidden(it, hiddenIds) }.map { subject ->
                 val icon = icons[subject.key] ?: SubjectIcon()
-                SavedSubject(subject.route, icon.text, icon.tint ?: tints[subject.key] ?: 0)
+                SavedSubject(subject.route, icon.badge(subject.name), icon.tint ?: tints[subject.key] ?: 0)
             },
         )
         CmcuWidget.refreshAll(context.applicationContext)
@@ -297,7 +299,7 @@ fun CoursesScreen(
                 val icon = icons[subject.key] ?: SubjectIcon()
                 SubjectCard(
                     subject,
-                    icon = icon.text,
+                    icon = icon.badge(subject.name),
                     tint = subjectTint(icon.tint ?: tints[subject.key] ?: 0),
                     choosing = choosing,
                     hidden = hidden,
@@ -395,7 +397,7 @@ private fun SubjectCard(
                     .semantics { contentDescription = changeIcon },
             )
             Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(subject.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(subjectName(subject.name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     SiteLogo(R.drawable.logo_edux, R.drawable.logo_edux_unavailable, R.string.site_edux, subject.onEdux)
                     SiteLogo(R.drawable.logo_elearning, R.drawable.logo_elearning_unavailable, R.string.site_elearning, subject.onElearning)
@@ -435,7 +437,7 @@ private fun SubjectBadge(text: String, tint: Pair<Color, Color>, size: Dp, modif
     }
 }
 
-/** Changes a subject's icon and colour, saving as it goes. */
+/** Changes a subject's nickname, short name, icon and colour, saving as it goes. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun IconSheet(subject: CourseSubject, icon: SubjectIcon, defaultTint: Int, onChange: (SubjectIcon) -> Unit, onDismiss: () -> Unit) {
@@ -448,17 +450,38 @@ private fun IconSheet(subject: CourseSubject, icon: SubjectIcon, defaultTint: In
     val selected = draft.tint ?: defaultTint
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp),
+            // Scrolls so the fields stay reachable with the keyboard up.
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                SubjectBadge(draft.text, subjectTint(selected), 72.dp)
+                SubjectBadge(draft.badge(subject.name), subjectTint(selected), 72.dp)
                 Text(subject.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             }
+            // Placeholders show what applies when a field is left empty.
+            OutlinedTextField(
+                value = draft.nickname,
+                onValueChange = { update(draft.copy(nickname = it)) },
+                label = { Text(stringResource(R.string.courses_nickname)) },
+                placeholder = { Text(subject.name) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = draft.shorthand,
+                onValueChange = { update(draft.copy(shorthand = it)) },
+                label = { Text(stringResource(R.string.courses_shorthand)) },
+                placeholder = { Text(abbreviate(draft.displayName(subject.name))) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
+                modifier = Modifier.fillMaxWidth(),
+            )
             OutlinedTextField(
                 value = draft.text,
                 onValueChange = { update(draft.copy(text = iconText(it))) },
                 label = { Text(stringResource(R.string.courses_icon)) },
+                placeholder = { Text(draft.copy(text = "").badge(subject.name)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth(),

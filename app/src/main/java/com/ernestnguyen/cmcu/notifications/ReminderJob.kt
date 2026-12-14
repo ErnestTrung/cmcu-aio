@@ -17,6 +17,7 @@ import com.ernestnguyen.cmcu.AppContainer
 import com.ernestnguyen.cmcu.MainActivity
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.container
+import com.ernestnguyen.cmcu.courses.displayName
 import com.ernestnguyen.cmcu.edux.data.Session as EduxSession
 import com.ernestnguyen.cmcu.edux.data.progress
 import com.ernestnguyen.cmcu.elearning.data.ElearningSession
@@ -89,6 +90,7 @@ class ReminderJob : JobService() {
         val week = today.startOfWeek()
         val zone = ZoneId.systemDefault()
         val hidden = app.hiddenSubjects.ids.value
+        val icons = app.subjectIcons.icons.value
 
         if (app.iuSessions.session.value != null) {
             val portal = app.portal
@@ -98,14 +100,14 @@ class ReminderJob : JobService() {
                 app.scheduleCache.save(week, entries.filter { it.date < week.plusWeeks(1) })
                 CmcuWidget.refreshAll(this)
                 // Not earlier this week: scheduleReminders would announce an exam that's already over.
-                if (notify) post(scheduleReminders(entries.filter { it.date >= today }, now, resources.configuration.locales[0]))
+                if (notify) post(scheduleReminders(entries.filter { it.date >= today }, now, resources.configuration.locales[0], icons::displayName))
             }
             if (notify) attempt("grades") {
                 val grades = portal.programs().flatMap { portal.transcript(it.id).gradeKeys() }.toSet()
                 val known = sent.grades
                 // Only ever added to, so a transcript that comes back empty once can't make every grade news again.
                 sent.grades = known.orEmpty() + grades
-                if (known != null) post(gradeReminders(grades, known))
+                if (known != null) post(gradeReminders(grades, known, icons::displayName))
             }
         }
         if (!notify) return
@@ -115,7 +117,7 @@ class ReminderJob : JobService() {
                 val lms = app.lms.repository
                 for (course in lms.courses().filterNot { "lms:${it.id}" in hidden }) {
                     val name = courseTitle(course.originalName ?: course.shortName ?: course.courseCode ?: "Course ${course.id}")
-                    post(assignmentReminders(name, lms.assignments(course.id), today, zone))
+                    post(assignmentReminders(icons.displayName(name), lms.assignments(course.id), today, zone))
                 }
             }
         }
@@ -141,7 +143,7 @@ class ReminderJob : JobService() {
                         val progress = edux.lessons(tutor.id).progress()
                         progress.total > 0 && !progress.isFinished
                     } ?: continue
-                    post(listOf(Reminder("edux-lesson:${lesson.id}:$week", ReminderKind.Lessons, UiText(R.string.reminder_edux, lesson.displayName, subject.name))))
+                    post(listOf(Reminder("edux-lesson:${lesson.id}:$week", ReminderKind.Lessons, UiText(R.string.reminder_edux, lesson.displayName, icons.displayName(subject.name)))))
                 }
             }
         }

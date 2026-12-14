@@ -5,7 +5,9 @@ import android.graphics.Color
 import android.view.View
 import android.widget.RemoteViews
 import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.courses.displayName
 import com.ernestnguyen.cmcu.courses.matchKey
+import com.ernestnguyen.cmcu.courses.shortName
 import com.ernestnguyen.cmcu.iu.portal.ScheduleEntry
 import com.ernestnguyen.cmcu.iu.portal.startOfWeek
 import com.ernestnguyen.cmcu.iu.ui.DayMark
@@ -54,7 +56,7 @@ class DayWidget : CmcuWidget() {
                     setInt(R.id.row_root, "setBackgroundResource", palette.row)
                     setTextViewText(R.id.row_time, entry.startTime)
                     setTextColor(R.id.row_time, palette.text)
-                    setTextViewText(R.id.row_subject, entry.subject)
+                    setTextViewText(R.id.row_subject, data.icons.displayName(entry.subject))
                     setTextColor(R.id.row_subject, palette.text)
                     setTextViewText(R.id.row_room, entry.room?.let { context.getString(R.string.schedule_room, it) }.orEmpty())
                     setTextColor(R.id.row_room, palette.textVariant)
@@ -113,13 +115,13 @@ class WeekWidget : CmcuWidget() {
             setMessage(data.problem(context) ?: context.getString(R.string.schedule_no_classes).takeIf { entries.isEmpty() }, palette)
             removeAllViews(R.id.widget_rows)
             for (entry in visibleRows(entries, fit(widget.heightDp - WEEK_HEADER, WEEK_ROW), data.now)) {
-                addView(R.id.widget_rows, weekRow(context, palette, entry))
+                addView(R.id.widget_rows, weekRow(context, palette, entry, data.icons.displayName(entry.subject)))
             }
             setOnClickPendingIntent(R.id.widget_root, openApp(context, checkIn = data.current != null))
         }
 
     /** The app's EntryCard. */
-    private fun weekRow(context: Context, palette: Palette, entry: ScheduleEntry) =
+    private fun weekRow(context: Context, palette: Palette, entry: ScheduleEntry, subject: String) =
         RemoteViews(context.packageName, R.layout.widget_week_row).apply {
             setInt(R.id.row_root, "setBackgroundResource", palette.row)
             setInt(R.id.row_card, "setBackgroundResource", palette.card)
@@ -127,7 +129,7 @@ class WeekWidget : CmcuWidget() {
             setTextColor(R.id.row_time, palette.text)
             setTextViewText(R.id.row_end, entry.endTime)
             setTextColor(R.id.row_end, palette.textVariant)
-            setTextViewText(R.id.row_subject, entry.subject)
+            setTextViewText(R.id.row_subject, subject)
             setTextColor(R.id.row_subject, palette.text)
             setViewVisibility(R.id.row_room_line, if (entry.room == null) View.GONE else View.VISIBLE)
             setTextViewText(R.id.row_room, entry.room?.let { context.getString(R.string.schedule_room, it) }.orEmpty())
@@ -173,7 +175,7 @@ class CompactWeekWidget : CmcuWidget() {
                     setInt(R.id.row_root, "setBackgroundResource", palette.row)
                     setTextViewText(R.id.row_time, entry.timeRange)
                     setTextColor(R.id.row_time, palette.textVariant)
-                    setTextViewText(R.id.row_subject, entry.subject)
+                    setTextViewText(R.id.row_subject, data.icons.shortName(entry.subject))
                     setTextColor(R.id.row_subject, palette.text)
                     // Courses icons go by the Courses tab's subject names, which match the portal's when the sites agree.
                     setBadge(context, subjects[matchKey(entry.subject)], palette.dark, sizeDp = 28)

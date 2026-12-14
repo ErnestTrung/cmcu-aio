@@ -8,6 +8,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.courses.SavedSubject
+import com.ernestnguyen.cmcu.courses.SubjectIcon
+import com.ernestnguyen.cmcu.courses.matchKey
 import com.ernestnguyen.cmcu.courses.SubjectRoute
 import com.ernestnguyen.cmcu.iu.portal.ScheduleEntry
 import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
@@ -37,7 +39,7 @@ class WidgetsTest {
         val view = render(CheckInWidget(), data(today.atTime(14, 0)))
         assertEquals(context.getString(R.string.widget_current_class), view.text(R.id.widget_label))
         assertEquals("13:30", view.text(R.id.widget_time))
-        assertEquals("Lập trình di động", view.text(R.id.widget_title))
+        assertEquals("LTDĐ", view.text(R.id.widget_title))
         assertEquals("P.301", view.text(R.id.widget_room))
     }
 
@@ -58,7 +60,7 @@ class WidgetsTest {
 
     @Test
     fun signedOutAsksToSignIn() {
-        val view = render(NextClassWidget(), WidgetData(today.atTime(14, 0), signedIn = false, week = null, subjects = emptyList()))
+        val view = render(NextClassWidget(), WidgetData(today.atTime(14, 0), signedIn = false, week = null, subjects = emptyList(), icons = emptyMap()))
         assertEquals(context.getString(R.string.widget_sign_in_prompt), view.text(R.id.widget_title))
     }
 
@@ -92,8 +94,9 @@ class WidgetsTest {
             SavedSubject(SubjectRoute("Lập trình di động", listOf("e1"), emptyList()), icon = "LT", tint = 2),
             SavedSubject(SubjectRoute("Xác suất thống kê", emptyList(), listOf("7"))),
         )
-        val view = render(SubjectsWidget(), WidgetData(today.atTime(9, 0), signedIn = true, week = week, subjects = subjects), width = 340, height = 130)
-        assertEquals(listOf("Lập trình di động", "Xác suất thống kê"), view.all(R.id.cell_name).map { (it as TextView).text.toString() })
+        val icons = mapOf(matchKey("Xác suất thống kê") to SubjectIcon(nickname = "Stats"))
+        val view = render(SubjectsWidget(), WidgetData(today.atTime(9, 0), signedIn = true, week = week, subjects = subjects, icons = icons), width = 340, height = 130)
+        assertEquals(listOf("Lập trình di động", "Stats"), view.all(R.id.cell_name).map { (it as TextView).text.toString() })
         assertEquals(listOf("LT"), view.all(R.id.badge_text).filter { it.visibility == View.VISIBLE }.map { (it as TextView).text.toString() })
     }
 
@@ -103,7 +106,7 @@ class WidgetsTest {
         assertEquals(0xFFE3EAF2.toInt(), view.findViewById<TextView>(R.id.widget_date).currentTextColor)
     }
 
-    private fun data(now: LocalDateTime) = WidgetData(now, signedIn = true, week = week, subjects = emptyList())
+    private fun data(now: LocalDateTime) = WidgetData(now, signedIn = true, week = week, subjects = emptyList(), icons = emptyMap())
 
     /** Inflates the widget the way a launcher would. */
     private fun render(

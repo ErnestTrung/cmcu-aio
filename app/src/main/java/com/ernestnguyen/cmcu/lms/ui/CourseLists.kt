@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.courses.subjectName
 import com.ernestnguyen.cmcu.lms.LmsContainer
 import com.ernestnguyen.cmcu.lms.data.LmsLink
 import com.ernestnguyen.cmcu.lms.data.courseTitle
@@ -111,7 +112,7 @@ fun LazyListScope.assignmentRows(assignments: List<Assignment>, now: Instant, on
 /** A missing assignment, with the course it's for since the list spans every course. */
 @Composable
 fun MissingRow(assignment: Assignment, now: Instant, onClick: () -> Unit) {
-    val course = assignment.course?.name?.let(::courseTitle)
+    val course = assignment.course?.name?.let { subjectName(courseTitle(it)) }
     val due = assignment.due?.let { stringResource(R.string.lms_due, dateTimeLabel(it, now, ZoneId.systemDefault(), appLocale()).resolve()) }
     ListItem(
         leadingContent = {

@@ -22,6 +22,8 @@ import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.courses.BadgeFontScale
 import com.ernestnguyen.cmcu.courses.SavedSubject
 import com.ernestnguyen.cmcu.courses.SavedSubjects
+import com.ernestnguyen.cmcu.courses.SubjectIcon
+import com.ernestnguyen.cmcu.courses.SubjectIcons
 import com.ernestnguyen.cmcu.courses.badgeText
 import com.ernestnguyen.cmcu.courses.graphemes
 import com.ernestnguyen.cmcu.iu.portal.EARLY_CHECK_IN_MINUTES
@@ -173,6 +175,8 @@ internal class WidgetData(
     /** This week's classes and exams, or null before the app has stored them. */
     val week: List<ScheduleEntry>?,
     val subjects: List<SavedSubject>,
+    /** Nicknames and short names, hidden subjects' too, by [com.ernestnguyen.cmcu.courses.CourseSubject.key]. */
+    val icons: Map<String, SubjectIcon>,
 ) {
     val today: LocalDate get() = now.toLocalDate()
 
@@ -196,6 +200,7 @@ internal class WidgetData(
                 signedIn = signedIn,
                 week = if (signedIn) ScheduleCache(context).load(now.toLocalDate().startOfWeek()) else null,
                 subjects = SavedSubjects(context).load(),
+                icons = SubjectIcons(context).icons.value,
             )
         }
     }

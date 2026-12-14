@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.courses.subjectName
 import com.ernestnguyen.cmcu.iu.portal.Component
 import com.ernestnguyen.cmcu.iu.portal.CourseGrade
 import com.ernestnguyen.cmcu.iu.portal.Goal
@@ -352,7 +353,7 @@ private fun CourseCard(course: CourseGrade, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(course.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(subjectName(course.name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
                     listOfNotNull(
                         course.code,
@@ -391,7 +392,7 @@ private fun ClassCard(registered: RegisteredClass, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(registered.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(subjectName(registered.name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
                     listOfNotNull(registered.code, registered.credits?.let { stringResource(R.string.grades_credits, it) }).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
@@ -411,7 +412,7 @@ private fun OwedCard(course: OwedCourse) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(course.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(subjectName(course.name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
                 listOfNotNull(course.code, course.credits?.let { stringResource(R.string.grades_credits, it) }, course.classSection).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
@@ -438,7 +439,7 @@ internal fun ComponentScoresSheet(state: ComponentScoresUiState, onDismiss: () -
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(course.name, style = MaterialTheme.typography.titleLarge)
+            Text(subjectName(course.name), style = MaterialTheme.typography.titleLarge)
             Text(
                 listOfNotNull(course.code, course.score10?.let { "$it / 10" }, course.letter).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
@@ -489,7 +490,7 @@ private fun ClassScoresSheet(state: ClassScoresUiState, onGoal: (Goal) -> Unit, 
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(registered.name, style = MaterialTheme.typography.titleLarge)
+            Text(subjectName(registered.name), style = MaterialTheme.typography.titleLarge)
             Text(
                 listOfNotNull(registered.code, registered.credits?.let { stringResource(R.string.grades_credits, it) }).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,

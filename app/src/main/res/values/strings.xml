@@ -233,8 +233,10 @@
     <string name="courses_not_on_site">Not on %s</string>
     <string name="courses_no_subjects">You have no subjects on EduX, the LMS or E-Learning yet.</string>
     <string name="courses_all_hidden">You\'ve hidden all your subjects.</string>
-    <string name="courses_change_icon">Change icon</string>
+    <string name="courses_change_icon">Edit subject</string>
     <string name="courses_icon">Icon</string>
+    <string name="courses_nickname">Nickname</string>
+    <string name="courses_shorthand">Short name</string>
     <string name="courses_colour">Colour %d</string>
     <string name="courses_reset_icon">Reset</string>
     <plurals name="courses_hidden_count">

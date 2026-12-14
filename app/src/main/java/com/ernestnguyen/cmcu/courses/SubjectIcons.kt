@@ -1,6 +1,8 @@
 package com.ernestnguyen.cmcu.courses
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.core.content.edit
 import java.text.BreakIterator
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,9 +11,33 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** What a subject's badge shows: up to four letters, digits or emoji, and a `subjectTint` index. Empty/null means the default. */
+/**
+ * What a subject's badge shows (up to four letters, digits or emoji, and a `subjectTint` index) and
+ * the names the student gave it. Empty/null means the default.
+ */
 @Serializable
-data class SubjectIcon(val text: String = "", val tint: Int? = null)
+data class SubjectIcon(val text: String = "", val tint: Int? = null, val nickname: String = "", val shorthand: String = "") {
+    /** The nickname, else [name]. */
+    fun displayName(name: String): String = nickname.trim().ifEmpty { name }
+
+    /** The short name typed, else the initials of [displayName]. */
+    fun shortName(name: String): String = shorthand.trim().ifEmpty { abbreviate(displayName(name)) }
+
+    /** The icon typed, else the short name's first four characters. */
+    fun badge(name: String): String = text.ifEmpty { iconText(shortName(name)) }
+}
+
+/** [name], from any site, as the student renamed it; matched by name, as the Courses tab matches sites. */
+fun Map<String, SubjectIcon>.displayName(name: String): String = (this[matchKey(name)] ?: SubjectIcon()).displayName(name)
+
+fun Map<String, SubjectIcon>.shortName(name: String): String = (this[matchKey(name)] ?: SubjectIcon()).shortName(name)
+
+/** Every subject's [SubjectIcon], for screens outside the Courses tab. */
+val LocalSubjectIcons = compositionLocalOf { emptyMap<String, SubjectIcon>() }
+
+/** [name] with the nickname the student gave it, if any. */
+@Composable
+fun subjectName(name: String): String = LocalSubjectIcons.current.displayName(name)
 
 /** Icons the student chose, by [CourseSubject.key]. Kept on this device only. */
 class SubjectIcons(context: Context) {
@@ -45,6 +71,12 @@ internal fun iconText(input: String): String = graphemes(input.uppercase())
     .filter { val first = it.codePointAt(0); Character.isLetterOrDigit(first) || Character.getType(first) == Character.OTHER_SYMBOL.toInt() }
     .take(4)
     .joinToString("")
+
+/** "Lập trình di động" → "LTDĐ", "Giải tích 2" → "GT2": each word's first letter, numbers whole. */
+internal fun abbreviate(name: String): String = name.split(WHITESPACE).joinToString("") { word ->
+    if (word.isNotEmpty() && word.all(Char::isDigit)) word
+    else graphemes(word).firstOrNull { Character.isLetterOrDigit(it.codePointAt(0)) }.orEmpty()
+}.uppercase()
 
 /** A badge's [chars] as it shows them: four sit two by two. */
 internal fun badgeText(chars: List<String>): String =

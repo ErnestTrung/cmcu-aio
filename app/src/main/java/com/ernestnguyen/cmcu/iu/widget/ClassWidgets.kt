@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.StringRes
 import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.courses.shortName
 import com.ernestnguyen.cmcu.iu.portal.ScheduleEntry
 import com.ernestnguyen.cmcu.iu.portal.upcoming
 import com.ernestnguyen.cmcu.widget.CmcuWidget
@@ -41,7 +42,7 @@ class NextClassWidget : CmcuWidget() {
     }
 }
 
-/** A large start time over the subject and its room, or why there's none: [none] once the schedule is known. */
+/** A large start time over the subject's short name and its room, or why there's none: [none] once the schedule is known. */
 private fun classTile(
     context: Context,
     widget: PlacedWidget,
@@ -61,7 +62,7 @@ private fun classTile(
 
     setTextViewText(R.id.widget_time, entry?.startTime.orEmpty())
     setViewVisibility(R.id.widget_time, if (entry == null) View.GONE else View.VISIBLE)
-    setTextViewText(R.id.widget_title, entry?.subject ?: data.problem(context) ?: context.getString(none))
+    setTextViewText(R.id.widget_title, entry?.subject?.let(data.icons::shortName) ?: data.problem(context) ?: context.getString(none))
     setTextViewText(R.id.widget_room, entry?.room.orEmpty())
     setViewVisibility(R.id.widget_room_row, if (entry?.room == null) View.GONE else View.VISIBLE)
     setOnClickPendingIntent(R.id.widget_root, openApp(context, checkIn = data.current != null))

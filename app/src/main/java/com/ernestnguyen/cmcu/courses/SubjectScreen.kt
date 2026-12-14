@@ -141,7 +141,7 @@ fun SubjectScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(route.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(subjectName(route.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
                 },
@@ -178,7 +178,7 @@ fun SubjectScreen(
             }
             val now = Instant.now()
             when {
-                open.values.none { it } -> MessageState(stringResource(R.string.subject_nothing, route.name))
+                open.values.none { it } -> MessageState(stringResource(R.string.subject_nothing, subjectName(route.name)))
                 tab == SubjectTab.Lessons && tutorsVm != null && tutors != null ->
                     ListBody(tutors, tutorsVm::load, Modifier.weight(1f), empty = stringResource(R.string.subject_no_tutors)) {
                         tutorRows(tutors.items, progress, onOpenTutor)

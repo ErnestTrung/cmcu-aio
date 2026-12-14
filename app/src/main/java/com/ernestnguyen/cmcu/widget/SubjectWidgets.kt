@@ -10,6 +10,7 @@ import androidx.annotation.LayoutRes
 import com.ernestnguyen.cmcu.MainActivity
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.courses.SavedSubject
+import com.ernestnguyen.cmcu.courses.displayName
 
 /** Opens a subject; the intent's data is `subject:<key>`. */
 const val ACTION_OPEN_SUBJECT = "com.ernestnguyen.cmcu.action.OPEN_SUBJECT"
@@ -19,7 +20,7 @@ class SubjectsWidget : CmcuWidget() {
     override fun views(context: Context, widget: PlacedWidget, data: WidgetData): RemoteViews =
         subjectGrid(context, widget, data, R.layout.widget_subject_row, cellWidthDp = 150, cellHeightDp = 58) { subject ->
             setInt(R.id.cell_card, "setBackgroundResource", widget.palette.row)
-            setTextViewText(R.id.cell_name, subject.route.name)
+            setTextViewText(R.id.cell_name, data.icons.displayName(subject.route.name))
             setTextColor(R.id.cell_name, widget.palette.text)
             setBadge(context, subject, widget.palette.dark, sizeDp = 32)
         }
@@ -29,7 +30,7 @@ class SubjectsWidget : CmcuWidget() {
 class SubjectIconsWidget : CmcuWidget() {
     override fun views(context: Context, widget: PlacedWidget, data: WidgetData): RemoteViews =
         subjectGrid(context, widget, data, R.layout.widget_subject_icon, cellWidthDp = 52, cellHeightDp = 56) { subject ->
-            setContentDescription(R.id.cell_root, subject.route.name)
+            setContentDescription(R.id.cell_root, data.icons.displayName(subject.route.name))
             setBadge(context, subject, widget.palette.dark, sizeDp = 44)
         }
 }

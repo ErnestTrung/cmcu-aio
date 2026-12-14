@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ernestnguyen.cmcu.R
+import com.ernestnguyen.cmcu.courses.subjectName
 import com.ernestnguyen.cmcu.iu.portal.ScheduleEntry
 import com.ernestnguyen.cmcu.ui.common.LoadingLogo
 import com.ernestnguyen.cmcu.ui.common.RefreshBox
@@ -407,7 +408,7 @@ private fun EntryCard(entry: ScheduleEntry, onClick: () -> Unit) {
             Surface(shape = RoundedCornerShape(16.dp), color = colors.surface, modifier = Modifier.weight(1f)) {
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(entry.subject, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(subjectName(entry.subject), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         EntryStatus(entry)
                     }
                     if (entry.room != null || note != null) {
@@ -469,7 +470,7 @@ internal fun CheckInSheet(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(entry.subject, style = MaterialTheme.typography.titleLarge)
+            Text(subjectName(entry.subject), style = MaterialTheme.typography.titleLarge)
             Text(
                 listOfNotNull(
                     entry.date.format(DateTimeFormatter.ofPattern("EEE d MMM", appLocale())),

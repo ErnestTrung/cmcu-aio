@@ -63,7 +63,14 @@ class RemindersTest {
     }
 
     private fun schedule(vararg entries: ScheduleEntry, hour: Int, minute: Int = 0) =
-        scheduleReminders(entries.toList(), TODAY.atTime(hour, minute), Locale.ENGLISH)
+        scheduleReminders(entries.toList(), TODAY.atTime(hour, minute), Locale.ENGLISH) { it }
+
+    @Test
+    fun aNicknameIsInTheTextButNotTheKey() {
+        val reminder = scheduleReminders(listOf(entry()), TODAY.atTime(11, 0), Locale.ENGLISH) { "Maths" }.single()
+        assertEquals(UiText(R.string.reminder_class, "Maths", "13:00"), reminder.text)
+        assertEquals(schedule(entry(), hour = 11).single().key, reminder.key)
+    }
 
     @Test
     fun aClassIsAnnouncedOnlyInTheHoursBeforeItStarts() {
@@ -203,16 +210,16 @@ class RemindersTest {
     @Test
     fun newAndCorrectedGradesAreAnnouncedOncePerCourse() {
         val known = setOf("Toán|8.5", "Lý|7")
-        val reminders = gradeReminders(setOf("Toán|8.5", "Lý|7.5", "Hóa|9", "Hóa|8"), known)
+        val reminders = gradeReminders(setOf("Toán|8.5", "Lý|7.5", "Hóa|9", "Hóa|8"), known) { it }
         assertEquals(
             listOf(UiText(R.string.reminder_grades, "Lý"), UiText(R.string.reminder_grades, "Hóa")),
             reminders.map { it.text },
         )
-        assertTrue(gradeReminders(known, known).isEmpty())
+        assertTrue(gradeReminders(known, known) { it }.isEmpty())
     }
 
     @Test
     fun aCourseNameMayHoldTheSeparator() {
-        assertEquals(UiText(R.string.reminder_grades, "A|B"), gradeReminders(setOf("A|B|9"), emptySet()).single().text)
+        assertEquals(UiText(R.string.reminder_grades, "A|B"), gradeReminders(setOf("A|B|9"), emptySet()) { it }.single().text)
     }
 }

@@ -69,4 +69,4 @@ private fun subjectCode(courseCode: String): String = courseCode.substringBefore
 internal fun matchKey(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFC).lowercase(Locale.ROOT).split(WHITESPACE).filter(String::isNotEmpty).joinToString(" ")
 
-private val WHITESPACE = Regex("""\s+""")
+internal val WHITESPACE = Regex("""\s+""")

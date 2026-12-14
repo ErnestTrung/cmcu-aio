@@ -41,9 +41,10 @@ data class Reminder(val key: String, val kind: ReminderKind, val text: UiText, v
 
 /**
  * Upcoming exams, classes starting soon, and today's classes the student was marked absent from.
- * Keys are the subject, date and start time, so a rescheduled exam is news.
+ * Keys are the subject, date and start time, so a rescheduled exam is news. The text calls the subject by its [name],
+ * which the key leaves out, so renaming a subject doesn't send its reminders again.
  */
-internal fun scheduleReminders(entries: List<ScheduleEntry>, now: LocalDateTime, locale: Locale): List<Reminder> {
+internal fun scheduleReminders(entries: List<ScheduleEntry>, now: LocalDateTime, locale: Locale, name: (String) -> String): List<Reminder> {
     val today = now.toLocalDate()
     val minute = now.hour * 60 + now.minute
     return entries.mapNotNull { entry ->
@@ -53,15 +54,15 @@ internal fun scheduleReminders(entries: List<ScheduleEntry>, now: LocalDateTime,
             entry.isExam -> Reminder(
                 "exam:$session",
                 ReminderKind.Exam,
-                UiText(R.string.reminder_exam, entry.subject, entry.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)),
+                UiText(R.string.reminder_exam, name(entry.subject), entry.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)),
                 exam = entry,
             ).takeIf { entry.date > today || entry.startMinutes > minute }
             entry.date != today -> null
             entry.startMinutes in (minute + 1)..(minute + CLASS_LEAD_MINUTES) ->
-                Reminder("class:$session", ReminderKind.Class, UiText(R.string.reminder_class, entry.subject, entry.startTime))
+                Reminder("class:$session", ReminderKind.Class, UiText(R.string.reminder_class, name(entry.subject), entry.startTime))
             // shortcut: only today's classes are looked at, so an absence confirmed on a later day goes unannounced; look back a few days, with wording to match, if teachers often confirm late.
             entry.attended == false ->
-                Reminder("missed:$session", ReminderKind.Attendance, UiText(R.string.reminder_missed_check_in, entry.subject))
+                Reminder("missed:$session", ReminderKind.Attendance, UiText(R.string.reminder_missed_check_in, name(entry.subject)))
             else -> null
         }
     }
@@ -97,8 +98,8 @@ internal fun Transcript.gradeKeys(): Set<String> {
     return (courses + latest.mapNotNull { grade -> grade.score?.let { "${grade.name}|$it" } }).toSet()
 }
 
-/** One reminder per course with a grade that isn't in [known]. */
-internal fun gradeReminders(grades: Set<String>, known: Set<String>): List<Reminder> =
+/** One reminder per course with a grade that isn't in [known], calling the course by its [name]. */
+internal fun gradeReminders(grades: Set<String>, known: Set<String>, name: (String) -> String): List<Reminder> =
     (grades - known).groupBy { it.substringBeforeLast('|') }.map { (course, new) ->
-        Reminder("grade:${new.first()}", ReminderKind.Grades, UiText(R.string.reminder_grades, course))
+        Reminder("grade:${new.first()}", ReminderKind.Grades, UiText(R.string.reminder_grades, name(course)))
     }

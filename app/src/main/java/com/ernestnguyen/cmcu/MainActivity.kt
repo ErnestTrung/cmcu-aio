@@ -5,9 +5,12 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ernestnguyen.cmcu.courses.LocalSubjectIcons
 import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
 import com.ernestnguyen.cmcu.notifications.ReminderJob
 import com.ernestnguyen.cmcu.notifications.ReminderKind
@@ -32,15 +35,18 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
             CmcuTheme {
-                CmcuNavHost(
-                    container,
-                    checkInRequested,
-                    onCheckInRequestHandled = { checkInRequested = false },
-                    openedReminder = openedReminder,
-                    onReminderHandled = { openedReminder = null },
-                    openedSubject = openedSubject,
-                    onSubjectHandled = { openedSubject = null },
-                )
+                // Nicknames show on every tab, not just Courses.
+                CompositionLocalProvider(LocalSubjectIcons provides container.subjectIcons.icons.collectAsStateWithLifecycle().value) {
+                    CmcuNavHost(
+                        container,
+                        checkInRequested,
+                        onCheckInRequestHandled = { checkInRequested = false },
+                        openedReminder = openedReminder,
+                        onReminderHandled = { openedReminder = null },
+                        openedSubject = openedSubject,
+                        onSubjectHandled = { openedSubject = null },
+                    )
+                }
             }
         }
     }
