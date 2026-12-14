@@ -367,20 +367,24 @@
     <string name="date_yesterday_at">hôm qua, %s</string>
     <string name="date_at">%1$s, %2$s</string>
 
-    <!-- Home-screen widget. -->
-    <string name="widget_description">Điểm danh cho lớp đang diễn ra</string>
-    <string name="widget_label">Điểm danh</string>
-    <string name="widget_title">Điểm danh lớp của bạn</string>
-    <string name="widget_action">Nhập từ khóa</string>
-    <string name="widget_app">Điểm danh CMC</string>
-    <string name="widget_sign_in_prompt">Đăng nhập để điểm danh</string>
-    <string name="widget_sign_in">Đăng nhập</string>
-    <string name="widget_now">Đang học</string>
-    <string name="widget_next">Tiếp theo</string>
+    <!-- Tiện ích màn hình chính. -->
+    <string name="widget_current_class">Lớp hiện tại</string>
+    <string name="widget_next_class">Lớp tiếp theo</string>
+    <string name="widget_name_day">Ngày</string>
+    <string name="widget_name_week">Tuần</string>
+    <string name="widget_name_compact_week">Tuần thu gọn</string>
+    <string name="widget_name_subjects">Môn học</string>
+    <string name="widget_name_subject_icons">Biểu tượng môn học</string>
+    <string name="widget_sign_in_prompt">Đăng nhập để xem lịch học</string>
     <string name="widget_not_loaded">Chưa tải lịch học</string>
-    <string name="widget_no_more_classes">Hôm nay không còn lớp nào</string>
-    <string name="widget_open">Mở</string>
-    <string name="widget_open_schedule">Mở lịch học</string>
+    <string name="widget_no_class_now">Hiện không có lớp</string>
+    <string name="widget_no_more_this_week">Tuần này không còn lớp nào</string>
+    <string name="widget_subjects_empty">Mở mục Môn học để tải danh sách môn</string>
+    <string name="widget_style_title">Nền</string>
+    <string name="widget_style_match_phone">Theo điện thoại</string>
+    <string name="widget_style_light">Sáng</string>
+    <string name="widget_style_dark">Tối</string>
+    <string name="widget_style_translucent">Trong mờ</string>
 
     <!-- Thông báo. -->
     <string name="notification_channel_classes">Lớp học</string>

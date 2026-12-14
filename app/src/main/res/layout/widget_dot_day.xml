@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cell_root"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingTop="4dp"
+    android:paddingBottom="2dp">
+
+    <ImageView
+        android:id="@+id/cell_dot"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_dot" />
+
+    <!-- Only under the selected day; invisible elsewhere so every cell keeps its height. Wider than a
+         cell on a small widget, so it spills over its neighbours, which the parents don't clip. -->
+    <TextView
+        android:id="@+id/cell_label"
+        style="@style/WidgetText.Bold"
+        android:layout_width="44dp"
+        android:gravity="center"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textSize="11sp"
+        android:visibility="invisible" />
+</LinearLayout>

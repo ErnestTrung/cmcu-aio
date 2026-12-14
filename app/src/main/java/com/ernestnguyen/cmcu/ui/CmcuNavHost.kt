@@ -60,11 +60,11 @@ import com.ernestnguyen.cmcu.iu.ui.GradesScreen
 import com.ernestnguyen.cmcu.iu.ui.GradesViewModel
 import com.ernestnguyen.cmcu.iu.ui.ScheduleScreen
 import com.ernestnguyen.cmcu.iu.ui.ScheduleViewModel
-import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
 import com.ernestnguyen.cmcu.lms.data.LmsSession
 import com.ernestnguyen.cmcu.notifications.ReminderKind
 import com.ernestnguyen.cmcu.settings.SettingsScreen
 import com.ernestnguyen.cmcu.ui.common.LoadingState
+import com.ernestnguyen.cmcu.widget.CmcuWidget
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.io.IOException
@@ -107,6 +107,9 @@ fun CmcuNavHost(
     onCheckInRequestHandled: () -> Unit,
     openedReminder: ReminderKind?,
     onReminderHandled: () -> Unit,
+    /** The key of a subject tapped in a home-screen widget. */
+    openedSubject: String?,
+    onSubjectHandled: () -> Unit,
 ) {
     val iuSession by app.iuSessions.session.collectAsStateWithLifecycle()
     val eduxState by app.edux.session.state.collectAsStateWithLifecycle()
@@ -155,6 +158,14 @@ fun CmcuNavHost(
         if (openedReminder == null) return@LaunchedEffect
         nav.openTab(openedReminder.tab)
         onReminderHandled()
+    }
+    LaunchedEffect(openedSubject) {
+        if (openedSubject == null) return@LaunchedEffect
+        onSubjectHandled()
+        // Only subjects the widgets were given: MainActivity is exported, so the key could be anything.
+        val subject = app.savedSubjects.find(openedSubject) ?: return@LaunchedEffect
+        nav.openTab(Tab.Courses)
+        nav.navigate(subject.route)
     }
     // Asked here rather than at launch, so it comes after sign-in; Android stops showing it once it's been turned down twice.
     val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -206,7 +217,7 @@ fun CmcuNavHost(
         ) {
             composable<ScheduleRoute> {
                 val context = LocalContext.current
-                LaunchedEffect(iuSession) { CheckInWidget.refresh(context.applicationContext) }
+                LaunchedEffect(iuSession) { CmcuWidget.refreshAll(context.applicationContext) }
                 when (val session = iuSession) {
                     null -> MicrosoftSignInScreen(listOf(app.iuSignIn))
                     else -> ScheduleTab(
@@ -254,7 +265,7 @@ private fun ScheduleTab(
     val viewModel = viewModel(key = session.id) {
         ScheduleViewModel(app.portal, freshSignIn = freshSignIn) { weekStart, entries ->
             app.scheduleCache.save(weekStart, entries)
-            CheckInWidget.refresh(context)
+            CmcuWidget.refreshAll(context)
         }
     }
     ScheduleScreen(

@@ -13,6 +13,7 @@ import com.ernestnguyen.cmcu.notifications.ReminderJob
 import com.ernestnguyen.cmcu.notifications.ReminderKind
 import com.ernestnguyen.cmcu.ui.CmcuNavHost
 import com.ernestnguyen.cmcu.ui.theme.CmcuTheme
+import com.ernestnguyen.cmcu.widget.ACTION_OPEN_SUBJECT
 
 /** An AppCompat activity so the language and theme chosen in Settings apply to it. */
 class MainActivity : AppCompatActivity() {
@@ -21,6 +22,9 @@ class MainActivity : AppCompatActivity() {
 
     /** Set when a tapped notification opens the app; cleared once its tab is showing. */
     private var openedReminder by mutableStateOf<ReminderKind?>(null)
+
+    /** The key of a subject tapped in a home-screen widget; cleared once it's acted on. */
+    private var openedSubject by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,6 +38,8 @@ class MainActivity : AppCompatActivity() {
                     onCheckInRequestHandled = { checkInRequested = false },
                     openedReminder = openedReminder,
                     onReminderHandled = { openedReminder = null },
+                    openedSubject = openedSubject,
+                    onSubjectHandled = { openedSubject = null },
                 )
             }
         }
@@ -47,5 +53,6 @@ class MainActivity : AppCompatActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent?.action == CheckInWidget.ACTION_CHECK_IN_NOW) checkInRequested = true
         ReminderJob.openedFrom(intent)?.let { openedReminder = it }
+        if (intent?.action == ACTION_OPEN_SUBJECT) openedSubject = intent.data?.schemeSpecificPart
     }
 }

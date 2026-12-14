@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Why there's nothing to list: signed out, not loaded yet, or no classes. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_message"
+    style="@style/WidgetText.Variant"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="10dp"
+    android:maxLines="3"
+    android:textSize="14sp"
+    android:visibility="gone" />

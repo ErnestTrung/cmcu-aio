@@ -26,6 +26,7 @@ import com.ernestnguyen.cmcu.lms.data.LmsSession
 import com.ernestnguyen.cmcu.lms.data.courseTitle
 import com.ernestnguyen.cmcu.ui.common.UiText
 import com.ernestnguyen.cmcu.ui.common.resolve
+import com.ernestnguyen.cmcu.widget.CmcuWidget
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
@@ -79,7 +80,9 @@ class ReminderJob : JobService() {
 
     private suspend fun check(app: AppContainer) {
         val now = LocalDateTime.now()
-        if (now.hour !in AWAKE_HOURS || !NotificationManagerCompat.from(this).areNotificationsEnabled()) return
+        if (now.hour !in AWAKE_HOURS) return
+        // The home-screen widgets still want this week when reminders are off.
+        val notify = NotificationManagerCompat.from(this).areNotificationsEnabled()
         val sent = app.sentReminders
         sent.prune()
         val today = now.toLocalDate()
@@ -90,10 +93,14 @@ class ReminderJob : JobService() {
         if (app.iuSessions.session.value != null) {
             val portal = app.portal
             attempt("schedule") {
-                // Six days ahead, so a weekday name can only mean one date.
-                post(scheduleReminders(portal.weekSchedule(today, today.plusDays(6)), now, resources.configuration.locales[0]))
+                // From Monday for the widgets, and six days ahead, so a reminder's weekday name can only mean one date.
+                val entries = portal.weekSchedule(week, today.plusDays(6))
+                app.scheduleCache.save(week, entries.filter { it.date < week.plusWeeks(1) })
+                CmcuWidget.refreshAll(this)
+                // Not earlier this week: scheduleReminders would announce an exam that's already over.
+                if (notify) post(scheduleReminders(entries.filter { it.date >= today }, now, resources.configuration.locales[0]))
             }
-            attempt("grades") {
+            if (notify) attempt("grades") {
                 val grades = portal.programs().flatMap { portal.transcript(it.id).gradeKeys() }.toSet()
                 val known = sent.grades
                 // Only ever added to, so a transcript that comes back empty once can't make every grade news again.
@@ -101,6 +108,7 @@ class ReminderJob : JobService() {
                 if (known != null) post(gradeReminders(grades, known))
             }
         }
+        if (!notify) return
 
         if (app.lms.session.state.value is LmsSession.State.SignedIn) {
             once("lms:$today") {

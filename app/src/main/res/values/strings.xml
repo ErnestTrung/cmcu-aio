@@ -385,20 +385,24 @@
     <string name="date_yesterday_at">yesterday, %s</string>
     <string name="date_at">%1$s, %2$s</string>
 
-    <!-- Home-screen widget. -->
-    <string name="widget_description">Check in to the class happening now</string>
-    <string name="widget_label">Attendance</string>
-    <string name="widget_title">Check in to your class</string>
-    <string name="widget_action">Enter keyword</string>
-    <string name="widget_app">CMC Check-in</string>
-    <string name="widget_sign_in_prompt">Sign in to check in</string>
-    <string name="widget_sign_in">Sign in</string>
-    <string name="widget_now">Now</string>
-    <string name="widget_next">Next</string>
+    <!-- Home-screen widgets. -->
+    <string name="widget_current_class">Current class</string>
+    <string name="widget_next_class">Next class</string>
+    <string name="widget_name_day">Day</string>
+    <string name="widget_name_week">Week</string>
+    <string name="widget_name_compact_week">Compact week</string>
+    <string name="widget_name_subjects">Subjects</string>
+    <string name="widget_name_subject_icons">Subject icons</string>
+    <string name="widget_sign_in_prompt">Sign in to see your classes</string>
     <string name="widget_not_loaded">Schedule not loaded yet</string>
-    <string name="widget_no_more_classes">No more classes today</string>
-    <string name="widget_open">Open</string>
-    <string name="widget_open_schedule">Open schedule</string>
+    <string name="widget_no_class_now">No class right now</string>
+    <string name="widget_no_more_this_week">No more classes this week</string>
+    <string name="widget_subjects_empty">Open Courses to load your subjects</string>
+    <string name="widget_style_title">Background</string>
+    <string name="widget_style_match_phone">Match phone</string>
+    <string name="widget_style_light">Light</string>
+    <string name="widget_style_dark">Dark</string>
+    <string name="widget_style_translucent">Translucent</string>
 
     <!-- Notifications. -->
     <string name="notification_channel_classes">Classes</string>

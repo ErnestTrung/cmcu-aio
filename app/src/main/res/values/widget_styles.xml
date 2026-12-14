@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widgets. Colours here are the light style's; WidgetStyle sets them from code. System fonts only:
+     launchers don't load an app's font resources, so Be Vietnam Pro would fall back to regular Roboto. -->
+<resources>
+    <style name="WidgetText">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">#0B2A4A</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="WidgetText.Bold">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="WidgetText.Variant">
+        <item name="android:textColor">#52637A</item>
+    </style>
+
+    <style name="WidgetExamTag" parent="WidgetText.Bold">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:background">@drawable/widget_exam_tag</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">2dp</item>
+        <item name="android:text">@string/schedule_exam</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+</resources>

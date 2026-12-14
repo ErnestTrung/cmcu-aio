@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -93,6 +95,7 @@ import com.ernestnguyen.cmcu.ui.common.unreachable
 import com.ernestnguyen.cmcu.ui.common.userText
 import com.ernestnguyen.cmcu.ui.theme.SubjectTintCount
 import com.ernestnguyen.cmcu.ui.theme.subjectTint
+import com.ernestnguyen.cmcu.widget.CmcuWidget
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.async
@@ -213,6 +216,18 @@ fun CoursesScreen(
     val subjects = state.subjects
     // Colours follow the subject rather than its row, so hiding one doesn't recolour the rest.
     val tints = remember(subjects) { subjects.map { it.key }.sorted().withIndex().associate { it.value to it.index } }
+    // Kept for the home-screen widgets, which can't load the sites themselves.
+    val context = LocalContext.current
+    LaunchedEffect(subjects, hiddenIds, icons, state.loading) {
+        if (state.loading) return@LaunchedEffect
+        app.savedSubjects.save(
+            subjects.filterNot { vm.isHidden(it, hiddenIds) }.map { subject ->
+                val icon = icons[subject.key] ?: SubjectIcon()
+                SavedSubject(subject.route, icon.text, icon.tint ?: tints[subject.key] ?: 0)
+            },
+        )
+        CmcuWidget.refreshAll(context.applicationContext)
+    }
     val hiddenCount = subjects.count { vm.isHidden(it, hiddenIds) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -408,7 +423,7 @@ private fun SubjectBadge(text: String, tint: Pair<Color, Color>, size: Dp, modif
             // From the box's size rather than the font scale, so the characters always fit.
             val fontSize = with(LocalDensity.current) { (size * BadgeFontScale[chars.size - 1]).toSp() }
             Text(
-                if (chars.size == 4) chars.take(2).joinToString("") + "\n" + chars.drop(2).joinToString("") else text,
+                badgeText(chars),
                 color = tint.second,
                 fontSize = fontSize,
                 lineHeight = fontSize * 1.1f,
@@ -419,9 +434,6 @@ private fun SubjectBadge(text: String, tint: Pair<Color, Color>, size: Dp, modif
         }
     }
 }
-
-/** Font size as a share of the badge, for one to four characters; an emoji is about 1.25 em wide. */
-private val BadgeFontScale = listOf(0.5f, 0.36f, 0.24f, 0.3f)
 
 /** Changes a subject's icon and colour, saving as it goes. */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationManagerCompat
 import com.ernestnguyen.cmcu.auth.SignInHistory
 import com.ernestnguyen.cmcu.courses.HiddenSubjects
+import com.ernestnguyen.cmcu.courses.SavedSubjects
 import com.ernestnguyen.cmcu.courses.SubjectIcons
 import com.ernestnguyen.cmcu.edux.EduxContainer
 import com.ernestnguyen.cmcu.edux.data.EduxSignIn
@@ -19,13 +20,13 @@ import com.ernestnguyen.cmcu.iu.portal.PortalApi
 import com.ernestnguyen.cmcu.iu.portal.PortalSignIn
 import com.ernestnguyen.cmcu.iu.portal.ScheduleCache
 import com.ernestnguyen.cmcu.iu.portal.SessionStore
-import com.ernestnguyen.cmcu.iu.widget.CheckInWidget
 import com.ernestnguyen.cmcu.lms.LmsContainer
 import com.ernestnguyen.cmcu.lms.data.LmsSignIn
 import com.ernestnguyen.cmcu.lms.data.net.WebViewCookieJar
 import com.ernestnguyen.cmcu.notifications.ReminderJob
 import com.ernestnguyen.cmcu.notifications.SentReminders
 import com.ernestnguyen.cmcu.settings.AppSettings
+import com.ernestnguyen.cmcu.widget.CmcuWidget
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 
@@ -37,6 +38,7 @@ class AppContainer(private val context: Context) {
     val scheduleCache = ScheduleCache(context)
     val hiddenSubjects = HiddenSubjects(context)
     val subjectIcons = SubjectIcons(context)
+    val savedSubjects = SavedSubjects(context)
     val courseGoals = CourseGoals(context)
     val settings = AppSettings(context)
     val sentReminders = SentReminders(context)
@@ -58,6 +60,7 @@ class AppContainer(private val context: Context) {
     suspend fun signOut() {
         iuSessions.clear()
         scheduleCache.clear()
+        savedSubjects.clear()
         // Whoever signs in next has their own grades, and shouldn't see this student's reminders.
         sentReminders.clear()
         courseGoals.clear()
@@ -74,7 +77,7 @@ class AppContainer(private val context: Context) {
         }
         WebStorage.getInstance().deleteAllData()
         SignInHistory.clear()
-        CheckInWidget.refresh(context)
+        CmcuWidget.refreshAll(context)
     }
 }
 
@@ -92,8 +95,8 @@ class CmcuApp : Application() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        // The widget's text is set from code, so a language change only reaches it on a redraw.
-        CheckInWidget.refresh(this)
+        // Widgets' text and colours are set from code, so a language or dark mode change only reaches them on a redraw.
+        CmcuWidget.refreshAll(this)
     }
 }
 

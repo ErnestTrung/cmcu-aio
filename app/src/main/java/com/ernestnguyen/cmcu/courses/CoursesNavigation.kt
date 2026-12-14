@@ -47,6 +47,8 @@ object CoursesRoute
 @Serializable
 data class SubjectRoute(val name: String, val eduxIds: List<String>, val lmsIds: List<String>, val elearningCodes: List<String> = emptyList())
 
+val CourseSubject.route: SubjectRoute get() = SubjectRoute(name, edux.map { it.id }, lms.map { it.id }, elearning.map { it.code })
+
 /**
  * The merged subject list and subject screen, with each site's own screens behind them. Signing
  * in is done here rather than per screen: [CoursesRoute] signs in whichever site has no session,
@@ -105,9 +107,7 @@ private fun CoursesRoot(app: AppContainer, nav: NavController, onOpenSettings: (
         elearningSignedIn = elearningState is ElearningSession.State.SignedIn,
         skippedSites = signedOut.map { it.displayName },
         onSignIn = { skipped = emptyList() },
-        onOpenSubject = { subject ->
-            nav.navigate(SubjectRoute(subject.name, subject.edux.map { it.id }, subject.lms.map { it.id }, subject.elearning.map { it.code }))
-        },
+        onOpenSubject = { nav.navigate(it.route) },
         onOpenAssignment = { nav.navigate(LmsAssignmentRoute(it.courseId, it.id, it.name.orEmpty())) },
         onOpenSettings = onOpenSettings,
     )

@@ -123,9 +123,12 @@ val SubjectTintCount: Int get() = SubjectTints.size
 
 /** A subject's background and the colour of what sits on it: the same hue, one pale and one deep. */
 @Composable
-fun subjectTint(index: Int): Pair<Color, Color> {
-    val (light, dark) = SubjectTints[index.mod(SubjectTints.size)]
-    return if (isSystemInDarkTheme()) dark to light else light to dark
+fun subjectTint(index: Int): Pair<Color, Color> = subjectTintColors(index, isSystemInDarkTheme())
+
+/** [subjectTint] outside Compose, for the home-screen widgets. */
+fun subjectTintColors(index: Int, dark: Boolean): Pair<Color, Color> {
+    val (light, deep) = SubjectTints[index.mod(SubjectTints.size)]
+    return if (dark) deep to light else light to deep
 }
 
 @Composable

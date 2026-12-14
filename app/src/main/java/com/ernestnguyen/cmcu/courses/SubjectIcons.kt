@@ -45,3 +45,10 @@ internal fun iconText(input: String): String = graphemes(input.uppercase())
     .filter { val first = it.codePointAt(0); Character.isLetterOrDigit(first) || Character.getType(first) == Character.OTHER_SYMBOL.toInt() }
     .take(4)
     .joinToString("")
+
+/** A badge's [chars] as it shows them: four sit two by two. */
+internal fun badgeText(chars: List<String>): String =
+    if (chars.size == 4) chars.take(2).joinToString("") + "\n" + chars.drop(2).joinToString("") else chars.joinToString("")
+
+/** Font size as a share of the badge, for one to four characters; an emoji is about 1.25 em wide. */
+internal val BadgeFontScale = listOf(0.5f, 0.36f, 0.24f, 0.3f)

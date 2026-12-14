@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A tick or cross once the teacher has confirmed attendance, or an exam tag. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content">
+
+    <ImageView
+        android:id="@+id/row_status"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="6dp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/row_exam"
+        style="@style/WidgetExamTag" />
+</FrameLayout>

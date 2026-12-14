@@ -179,7 +179,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onSignOut: () -> U
 }
 
 @Composable
-private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(label) },
         leadingContent = { RadioButton(selected, onClick = null) },

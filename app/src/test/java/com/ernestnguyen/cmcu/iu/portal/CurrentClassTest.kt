@@ -50,6 +50,14 @@ class CurrentClassTest {
     }
 
     @Test
+    fun upcomingSkipsTheCurrentClassAndLooksAhead() {
+        val exam = entry("exam", start = "9:00", end = "11:00", date = today.plusDays(2), isExam = true)
+        assertEquals("afternoon", upcoming(week + exam, at("8:00"))?.id)
+        assertEquals("exam", upcoming(week + exam, at("13:15"))?.id)
+        assertNull(upcoming(week, at("13:15")))
+    }
+
+    @Test
     fun storedWeekReadsBackUnchanged() {
         val exam = entry("exam", start = "07:30", end = "9:00", isExam = true).copy(examShift = "Ca 1", room = "P.301")
         val stored = week + exam

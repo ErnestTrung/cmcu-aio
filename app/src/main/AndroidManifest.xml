@@ -34,9 +34,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Home-screen widgets. CheckInWidget is the Current class widget, under the name it was first placed with. -->
         <receiver
             android:name=".iu.widget.CheckInWidget"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_current_class">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -44,6 +46,83 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/check_in_widget_info" />
         </receiver>
+        <receiver
+            android:name=".iu.widget.NextClassWidget"
+            android:exported="false"
+            android:label="@string/widget_next_class">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/next_class_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".iu.widget.DayWidget"
+            android:exported="false"
+            android:label="@string/widget_name_day">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/day_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".iu.widget.WeekWidget"
+            android:exported="false"
+            android:label="@string/widget_name_week">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/week_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".iu.widget.CompactWeekWidget"
+            android:exported="false"
+            android:label="@string/widget_name_compact_week">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/compact_week_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.SubjectsWidget"
+            android:exported="false"
+            android:label="@string/widget_name_subjects">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/subjects_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.SubjectIconsWidget"
+            android:exported="false"
+            android:label="@string/widget_name_subject_icons">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/subject_icons_widget_info" />
+        </receiver>
+
+        <!-- Asks for a widget's background when it's placed. Exported because the launcher starts it. -->
+        <activity
+            android:name=".widget.WidgetStyleActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/widget_style_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <service
             android:name=".notifications.ReminderJob"

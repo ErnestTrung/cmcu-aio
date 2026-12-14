@@ -94,6 +94,16 @@ internal fun nextClass(entries: List<ScheduleEntry>, now: LocalDateTime): Schedu
         .minByOrNull { it.startMinutes }
 }
 
+/** The first class or exam in [entries] still to start at [now], today or later, other than the [currentClass]. */
+internal fun upcoming(entries: List<ScheduleEntry>, now: LocalDateTime): ScheduleEntry? {
+    val current = currentClass(entries, now)
+    val today = now.toLocalDate()
+    val minute = now.hour * 60 + now.minute
+    return entries
+        .filter { it != current && (it.date > today || it.date == today && it.startMinutes > minute) }
+        .minWithOrNull(compareBy({ it.date }, { it.startMinutes }))
+}
+
 internal fun LocalDate.startOfWeek(): LocalDate = with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
 internal fun encodeSchedule(entries: List<ScheduleEntry>): String =

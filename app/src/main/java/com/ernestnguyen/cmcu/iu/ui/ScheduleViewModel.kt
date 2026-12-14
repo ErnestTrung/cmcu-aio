@@ -27,6 +27,9 @@ internal val REJECTED_MESSAGE = UiText(R.string.portal_rejected_sign_in)
 /** The dot under a day: red for an exam, which wins over a class the same day. */
 enum class DayMark { Class, Exam }
 
+internal fun dayMarks(entries: List<ScheduleEntry>): Map<LocalDate, DayMark> =
+    entries.groupBy { it.date }.mapValues { (_, day) -> if (day.any { it.isExam }) DayMark.Exam else DayMark.Class }
+
 data class ScheduleUiState(
     val selectedDay: LocalDate,
     /** The selected day's whole month is shown instead of its week. */
@@ -50,8 +53,7 @@ data class ScheduleUiState(
             return generateSequence(selectedDay.withDayOfMonth(1).startOfWeek()) { it.plusWeeks(1) }.takeWhile { it <= last }.toList()
         }
 
-    val marks: Map<LocalDate, DayMark>
-        get() = entries.groupBy { it.date }.mapValues { (_, day) -> if (day.any { it.isExam }) DayMark.Exam else DayMark.Class }
+    val marks: Map<LocalDate, DayMark> get() = dayMarks(entries)
 
     val dayEntries: List<ScheduleEntry> get() = entries.filter { it.date == selectedDay }
 }
