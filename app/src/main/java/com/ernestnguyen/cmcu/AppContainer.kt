@@ -51,7 +51,7 @@ class AppContainer(private val context: Context) {
             .build()
     )
 
-    val iuSignIn = PortalSignIn(iuSessions, portal)
+    val iuSignIn = PortalSignIn(iuSessions)
     val eduxSignIn = EduxSignIn(edux.session)
     val lmsSignIn = LmsSignIn(lms.session)
     val elearningSignIn = ElearningSignIn(elearning.session)

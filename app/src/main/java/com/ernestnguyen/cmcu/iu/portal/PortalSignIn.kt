@@ -1,62 +1,60 @@
 package com.ernestnguyen.cmcu.iu.portal
 
 import android.net.Uri
+import android.webkit.CookieManager
 import android.webkit.WebView
 import com.ernestnguyen.cmcu.R
 import com.ernestnguyen.cmcu.auth.SiteSignIn
 import com.ernestnguyen.cmcu.ui.common.UiText
-import com.ernestnguyen.cmcu.ui.common.unreachable
-import com.ernestnguyen.cmcu.ui.common.userText
-import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** The login page's Microsoft button: sets the `iu_ms_state` cookie and sends the browser to Microsoft. */
+private const val MICROSOFT_START_PATH = "/sinhvien/api/auth/microsoft/start"
+
+/** Microsoft returns here with `code`, and the page redirects to the site's callback, which sets [SESSION_COOKIE]. */
 private const val LOGIN_PATH = "/sinhvien/login/sinhvien"
+private const val MICROSOFT_AUTH_PREFIX = "/sinhvien/api/auth/microsoft/"
 
-/** Microsoft's redirect URI for the portal: the old portal's login page, which sets its `.Auth` cookie and sends the browser on. */
-private const val MICROSOFT_RETURN_PATH = "/congthongtin/login.aspx"
+/** The session itself (signed JSON holding the backend's tokens), 7 days; the old bridge also set `iu_session`. */
+private const val SESSION_COOKIE = "iu_user"
 
-/** Tries to wait out the WebView's cookie store catching up with the redirect that carried `.Auth`. */
+/** Tries to wait out the WebView's cookie store catching up with the redirect that carried the session cookie. */
 private const val START_ATTEMPTS = 3
 private const val START_RETRY_MS = 500L
 
-/** The login page offers a password form too; this takes its Microsoft link instead. */
-private const val FOLLOW_MICROSOFT_JS = """
-(function () {
-  var link = document.querySelector('a[href*="login.microsoftonline.com"]');
-  if (link) location.href = link.href;
-})();
-"""
-
 /**
- * Signs in to the student site the way its login page does: Microsoft sends the WebView back to the
- * old portal's login page, which sets `.Auth`, and the site's bridge turns that into a session.
- * The page the old portal moves on to is never loaded.
+ * Signs in to the student site the way its login page's Microsoft button does: the site's own
+ * authorize round trip, whose callback sets the session cookie and sends the browser on. The page it
+ * sends the browser to is never loaded.
  */
-class PortalSignIn(private val store: SessionStore, private val api: PortalApi) : SiteSignIn {
+class PortalSignIn(private val store: SessionStore) : SiteSignIn {
     override val siteName = "IU portal"
     override val displayName = R.string.site_portal
 
     override fun start(web: WebView, scope: CoroutineScope, finish: (failure: UiText?) -> Unit): SiteSignIn.Attempt {
-        web.loadUrl(PORTAL_ORIGIN + LOGIN_PATH)
+        val oldSession = sessionCookie()
+        web.loadUrl(PORTAL_ORIGIN + MICROSOFT_START_PATH)
         return object : SiteSignIn.Attempt {
-            var followedMicrosoft = false
             var check: Job? = null
 
             override fun intercept(url: Uri): Boolean {
-                // Microsoft's return is part of the round trip; any other portal page after it means it's over.
-                if (!followedMicrosoft || url.host != PORTAL_HOST || url.path.equals(MICROSOFT_RETURN_PATH, ignoreCase = true)) return false
-                if (check == null) check = scope.launch { finish(startSession()) }
+                if (url.host == "login.microsoftonline.com" && url.getQueryParameter("prompt") != null) {
+                    // The site asks for the account picker every time; without it a WebView signed in to Microsoft goes straight through.
+                    val noPrompt = url.buildUpon().clearQuery()
+                    url.queryParameterNames.filter { it != "prompt" }.forEach { noPrompt.appendQueryParameter(it, url.getQueryParameter(it)) }
+                    // Posted: the caller may stop loading after this returns.
+                    web.post { web.loadUrl(noPrompt.build().toString()) }
+                    return true
+                }
+                val path = url.path.orEmpty()
+                val roundTrip = path.startsWith(MICROSOFT_AUTH_PREFIX) || (path == LOGIN_PATH && url.getQueryParameter("code") != null)
+                if (url.host != PORTAL_HOST || roundTrip) return false
+                if (check == null) check = scope.launch { finish(result(url, oldSession)) }
                 return true
-            }
-
-            override fun pageFinished(web: WebView, url: Uri) {
-                if (followedMicrosoft || url.host != PORTAL_HOST || url.path != LOGIN_PATH) return
-                followedMicrosoft = true
-                web.evaluateJavascript(FOLLOW_MICROSOFT_JS, null)
             }
 
             override fun cancel() {
@@ -65,19 +63,20 @@ class PortalSignIn(private val store: SessionStore, private val api: PortalApi) 
         }
     }
 
-    private suspend fun startSession(): UiText? {
-        repeat(START_ATTEMPTS) { attempt ->
-            try {
-                api.startSession()
+    /** [url] is where the callback sent the browser: back to the login page with `sso_error` (e.g. `ms_not_registered`), or on into the site. */
+    private suspend fun result(url: Uri, oldSession: String?): UiText? {
+        url.getQueryParameter("sso_error")?.let { return UiText.Raw(it) }
+        repeat(START_ATTEMPTS) {
+            val session = sessionCookie()
+            if (session != null && session != oldSession) {
                 store.save(Session(UUID.randomUUID().toString()))
                 return null
-            } catch (e: PortalException) {
-                if (attempt == START_ATTEMPTS - 1) return e.text
-                delay(START_RETRY_MS)
-            } catch (e: IOException) {
-                return e.userText(unreachable(R.string.site_portal))
             }
+            delay(START_RETRY_MS)
         }
-        return null
+        return UiText(R.string.portal_error_rejected)
     }
+
+    private fun sessionCookie(): String? = CookieManager.getInstance().getCookie("$PORTAL_ORIGIN/sinhvien/")
+        ?.split(';')?.map { it.trim() }?.firstOrNull { it.startsWith("$SESSION_COOKIE=") }
 }

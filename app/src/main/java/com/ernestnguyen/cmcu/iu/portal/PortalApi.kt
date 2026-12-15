@@ -103,19 +103,6 @@ class PortalApi(private val http: OkHttpClient) {
         return message(response)?.let(UiText::Raw) ?: UiText(R.string.schedule_checked_in)
     }
 
-    /**
-     * Turns the old portal's `.Auth` cookie, which Microsoft sign-in leaves behind, into a session on
-     * the student site, as the site's own login page does after the same round trip.
-     */
-    suspend fun startSession() {
-        val request = post(siteUrl("api/auth/legacy-bridge"), "").newBuilder()
-            .header("x-legacy-bridge", "1")
-            .header("x-bridge-auto", "1")
-            .build()
-        // Its 401 says why there's no session to start, rather than that one ended.
-        call(request, signedIn = false)
-    }
-
     private fun get(url: HttpUrl) = Request.Builder().url(url).header("Accept", "application/json").build()
 
     private fun post(url: HttpUrl, json: String) = Request.Builder().url(url)
@@ -124,9 +111,9 @@ class PortalApi(private val http: OkHttpClient) {
         .post(json.toRequestBody(JSON_TYPE))
         .build()
 
-    private suspend fun call(request: Request, signedIn: Boolean = true): JsonObject = withContext(Dispatchers.IO) {
+    private suspend fun call(request: Request): JsonObject = withContext(Dispatchers.IO) {
         http.newCall(request).execute().use { response ->
-            if (signedIn) response.requireSignedIn()
+            response.requireSignedIn()
             parseResponse(response.code, response.body?.string().orEmpty())
         }
     }
