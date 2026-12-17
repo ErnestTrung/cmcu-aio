@@ -107,6 +107,7 @@ fun SubjectScreen(
     val assignmentsVm = if (lmsIds.isNotEmpty()) viewModel { CourseAssignmentsViewModel(app.lms, lmsIds) } else null
     val tutors = tutorsVm?.state?.collectAsStateWithLifecycle()?.value
     val progress = tutorsVm?.progress?.collectAsStateWithLifecycle()?.value.orEmpty()
+    val tests = tutorsVm?.tests?.collectAsStateWithLifecycle()?.value.orEmpty()
     val outline = outlineVm?.state?.collectAsStateWithLifecycle()?.value
     val modules = modulesVm?.state?.collectAsStateWithLifecycle()?.value
     val assignments = assignmentsVm?.state?.collectAsStateWithLifecycle()?.value
@@ -181,7 +182,7 @@ fun SubjectScreen(
                 open.values.none { it } -> MessageState(stringResource(R.string.subject_nothing, subjectName(route.name)))
                 tab == SubjectTab.Lessons && tutorsVm != null && tutors != null ->
                     ListBody(tutors, tutorsVm::load, Modifier.weight(1f), empty = stringResource(R.string.subject_no_tutors)) {
-                        tutorRows(tutors.items, progress, onOpenTutor)
+                        tutorRows(tutors.items, progress, tests, onOpenTutor)
                     }
                 tab == SubjectTab.Elearning && outlineVm != null && outline != null ->
                     ListBody(outline, outlineVm::load, Modifier.weight(1f), empty = stringResource(R.string.subject_no_elearning)) {

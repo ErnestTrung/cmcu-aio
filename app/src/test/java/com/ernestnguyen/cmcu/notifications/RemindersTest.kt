@@ -16,6 +16,8 @@ import com.ernestnguyen.cmcu.iu.portal.Term
 import com.ernestnguyen.cmcu.iu.portal.Transcript
 import com.ernestnguyen.cmcu.lms.data.net.Assignment
 import com.ernestnguyen.cmcu.lms.data.net.Submission
+import com.ernestnguyen.cmcu.missions.MissionDay
+import com.ernestnguyen.cmcu.missions.MissionsState
 import com.ernestnguyen.cmcu.ui.common.UiText
 import java.text.Normalizer
 import java.time.Instant
@@ -24,6 +26,7 @@ import java.time.ZoneId
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -221,5 +224,20 @@ class RemindersTest {
     @Test
     fun aCourseNameMayHoldTheSeparator() {
         assertEquals(UiText(R.string.reminder_grades, "A|B"), gradeReminders(setOf("A|B|9"), emptySet()) { it }.single().text)
+    }
+
+    @Test
+    fun streakReminderInTheEveningWhileTodayIsUndone() {
+        val undone = MissionsState(MissionDay("$TODAY", opened = true, slideGoal = 20, test = false, elearning = false), streak = 4)
+        val evening = TODAY.atTime(20, 5)
+        val reminder = missionsReminder(undone, evening)!!
+        assertEquals(ReminderKind.Missions, reminder.kind)
+        assertEquals(UiText.Plural(R.plurals.reminder_missions, 4), reminder.text)
+        assertEquals("missions-streak:$TODAY", reminder.key)
+
+        assertNull(missionsReminder(undone, TODAY.atTime(19, 59)))
+        assertNull(missionsReminder(undone.copy(streak = 0), evening))
+        val done = undone.day.copy(slideGoal = 0)
+        assertNull(missionsReminder(undone.copy(day = done), evening))
     }
 }

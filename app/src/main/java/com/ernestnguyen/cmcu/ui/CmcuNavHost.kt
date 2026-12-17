@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -61,6 +62,7 @@ import com.ernestnguyen.cmcu.iu.ui.GradesViewModel
 import com.ernestnguyen.cmcu.iu.ui.ScheduleScreen
 import com.ernestnguyen.cmcu.iu.ui.ScheduleViewModel
 import com.ernestnguyen.cmcu.lms.data.LmsSession
+import com.ernestnguyen.cmcu.missions.MissionsItem
 import com.ernestnguyen.cmcu.notifications.ReminderKind
 import com.ernestnguyen.cmcu.settings.SettingsScreen
 import com.ernestnguyen.cmcu.ui.common.LoadingState
@@ -92,7 +94,7 @@ private val ReminderKind.tab: Tab
     get() = when (this) {
         ReminderKind.Class, ReminderKind.Exam, ReminderKind.Attendance -> Tab.Schedule
         ReminderKind.Grades -> Tab.Grades
-        ReminderKind.Assignment, ReminderKind.Lessons -> Tab.Courses
+        ReminderKind.Assignment, ReminderKind.Lessons, ReminderKind.Missions -> Tab.Courses
     }
 
 /**
@@ -173,6 +175,11 @@ fun CmcuNavHost(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
     CoursesSignOutEffect(app, nav)
+    // Counts as opening the app today. Keyed on the sessions too, so a site that signs in gets its mission.
+    LifecycleResumeEffect(iuSession, eduxState, elearningState) {
+        val opening = scope.launch { app.missions.open() }
+        onPauseOrDispose { opening.cancel() }
+    }
 
     val onTabRoot = destination?.hasRoute<ScheduleRoute>() == true || destination?.hasRoute<GradesRoute>() == true ||
         destination?.hasRoute<CoursesRoute>() == true
@@ -183,6 +190,11 @@ fun CmcuNavHost(
             if (onTabRoot) Column {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    val itemColors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                        indicatorColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    )
                     for (tab in Tab.entries) {
                         val selected = destination.hierarchy.any { it.hasRoute(tab.route::class) }
                         NavigationBarItem(
@@ -198,13 +210,10 @@ fun CmcuNavHost(
                                 }
                             },
                             label = { Text(stringResource(tab.label), fontWeight = if (selected) FontWeight.Bold else null) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                indicatorColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                            ),
+                            colors = itemColors,
                         )
                     }
+                    MissionsItem(app.missions, itemColors)
                 }
             }
         },

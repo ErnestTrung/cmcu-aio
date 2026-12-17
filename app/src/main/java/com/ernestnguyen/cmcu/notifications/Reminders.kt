@@ -11,6 +11,7 @@ import com.ernestnguyen.cmcu.iu.portal.Transcript
 import com.ernestnguyen.cmcu.lms.data.awaitingSubmission
 import com.ernestnguyen.cmcu.lms.data.due
 import com.ernestnguyen.cmcu.lms.data.net.Assignment
+import com.ernestnguyen.cmcu.missions.MissionsState
 import com.ernestnguyen.cmcu.ui.common.UiText
 import java.time.Duration
 import java.time.Instant
@@ -26,6 +27,9 @@ private const val CLASS_LEAD_MINUTES = 3 * 60
 /** How long before E-Learning's week closes the student hears it isn't done: Friday, for weeks closing at the end of Sunday. */
 private val ELEARNING_LEAD: Duration = Duration.ofDays(3)
 
+/** From when a streak about to end is announced, leaving the evening to finish the day's missions. */
+private const val MISSIONS_REMINDER_HOUR = 20
+
 /** Each is a notification channel, so the student can turn them off one by one in the system's settings. */
 enum class ReminderKind(@param:StringRes val channelName: Int) {
     Class(R.string.notification_channel_classes),
@@ -34,6 +38,7 @@ enum class ReminderKind(@param:StringRes val channelName: Int) {
     Lessons(R.string.notification_channel_lessons),
     Attendance(R.string.notification_channel_attendance),
     Grades(R.string.notification_channel_grades),
+    Missions(R.string.notification_channel_missions),
 }
 
 /** [key] says what this is about, and goes out once: the same key won't be sent again. An [exam] gets an "Add to calendar" button. */
@@ -103,3 +108,8 @@ internal fun gradeReminders(grades: Set<String>, known: Set<String>, name: (Stri
     (grades - known).groupBy { it.substringBeforeLast('|') }.map { (course, new) ->
         Reminder("grade:${new.first()}", ReminderKind.Grades, UiText(R.string.reminder_grades, name(course)))
     }
+
+/** In the evening, while a streak is going and today's missions aren't all done. */
+internal fun missionsReminder(state: MissionsState, now: LocalDateTime): Reminder? =
+    if (now.hour < MISSIONS_REMINDER_HOUR || state.streak == 0 || state.day.isComplete) null
+    else Reminder("missions-streak:${now.toLocalDate()}", ReminderKind.Missions, UiText.Plural(R.plurals.reminder_missions, state.streak))

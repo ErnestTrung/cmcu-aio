@@ -150,4 +150,7 @@ private fun LessonBar(docs: List<LessonDocument>, onOpenSlide: (index: Int) -> U
 }
 
 /** The same in both themes: dark's error colour is closer to pink. */
-private val TestRed = Color(0xFFD93A3A)
+internal val TestRed = Color(0xFFD93A3A)
+
+/** A test handed in, beside [TestRed]. */
+internal val TestGreen = Color(0xFF2E9D57)

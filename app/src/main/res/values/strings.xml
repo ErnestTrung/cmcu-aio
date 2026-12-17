@@ -216,6 +216,26 @@
     <string name="tab_schedule">Schedule</string>
     <string name="tab_grades">Grades</string>
     <string name="tab_courses">Courses</string>
+    <string name="tab_missions">Missions</string>
+
+    <string name="missions_title">Daily missions</string>
+    <plurals name="missions_streak">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="missions_open_app">Open the app</string>
+    <plurals name="missions_slides">
+        <item quantity="one">Pass %d slide</item>
+        <item quantity="other">Pass %d slides</item>
+    </plurals>
+    <string name="missions_test">Take a lesson test</string>
+    <string name="missions_elearning">Finish an E-Learning item</string>
+    <string name="missions_done">Done</string>
+    <string name="missions_unchecked">Some sites couldn\'t be checked</string>
+    <plurals name="missions_left">
+        <item quantity="one">%d mission left</item>
+        <item quantity="other">%d missions left</item>
+    </plurals>
     <plurals name="tab_missing">
         <item quantity="one">%d missing</item>
         <item quantity="other">%d missing</item>
@@ -271,6 +291,8 @@
     <!-- EduX tutors and their lessons. -->
     <string name="tutors_other">Other</string>
     <string name="tutors_finished">Finished</string>
+    <string name="tutors_test_taken">Test taken</string>
+    <string name="tutors_test_not_taken">Test not taken</string>
     <plurals name="tutors_progress">
         <item quantity="one">%1$d/%2$d slide</item>
         <item quantity="other">%1$d/%2$d slides</item>
@@ -413,6 +435,7 @@
     <string name="notification_channel_lessons">Lessons</string>
     <string name="notification_channel_attendance">Attendance</string>
     <string name="notification_channel_grades">Grades</string>
+    <string name="notification_channel_missions">Daily missions</string>
     <string name="reminder_class">You have a %1$s class today at %2$s!</string>
     <string name="reminder_exam">A %1$s exam is scheduled on %2$s.</string>
     <string name="reminder_assignment">You have a %1$s assignment due tomorrow!</string>
@@ -420,4 +443,8 @@
     <string name="reminder_edux">You have not completed the %1$s lesson in %2$s in EduX!</string>
     <string name="reminder_missed_check_in">You missed a check-in today: %1$s</string>
     <string name="reminder_grades">New grades in %1$s, check them out!</string>
+    <plurals name="reminder_missions">
+        <item quantity="one">Don\'t lose your %d day streak, complete your daily missions!</item>
+        <item quantity="other">Don\'t lose your %d days streak, complete your daily missions!</item>
+    </plurals>
 </resources>

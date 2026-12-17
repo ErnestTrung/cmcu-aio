@@ -209,6 +209,23 @@
     <string name="tab_schedule">Lịch học</string>
     <string name="tab_grades">Điểm</string>
     <string name="tab_courses">Môn học</string>
+    <string name="tab_missions">Nhiệm vụ</string>
+
+    <string name="missions_title">Nhiệm vụ hằng ngày</string>
+    <plurals name="missions_streak">
+        <item quantity="other">%d ngày</item>
+    </plurals>
+    <string name="missions_open_app">Mở ứng dụng</string>
+    <plurals name="missions_slides">
+        <item quantity="other">Hoàn thành %d slide</item>
+    </plurals>
+    <string name="missions_test">Làm 1 bài kiểm tra</string>
+    <string name="missions_elearning">Hoàn thành 1 mục E-Learning</string>
+    <string name="missions_done">Đã xong</string>
+    <string name="missions_unchecked">Chưa kiểm tra được một số trang</string>
+    <plurals name="missions_left">
+        <item quantity="other">Còn %d nhiệm vụ</item>
+    </plurals>
     <plurals name="tab_missing">
         <item quantity="other">%d bài chưa nộp</item>
     </plurals>
@@ -262,6 +279,8 @@
     <!-- EduX tutors and their lessons. -->
     <string name="tutors_other">Khác</string>
     <string name="tutors_finished">Đã hoàn thành</string>
+    <string name="tutors_test_taken">Đã làm bài kiểm tra</string>
+    <string name="tutors_test_not_taken">Chưa làm bài kiểm tra</string>
     <plurals name="tutors_progress">
         <item quantity="other">%1$d/%2$d slide</item>
     </plurals>
@@ -395,6 +414,7 @@
     <string name="notification_channel_lessons">Bài học</string>
     <string name="notification_channel_attendance">Điểm danh</string>
     <string name="notification_channel_grades">Điểm</string>
+    <string name="notification_channel_missions">Nhiệm vụ hằng ngày</string>
     <string name="reminder_class">Hôm nay bạn có lớp %1$s lúc %2$s!</string>
     <string name="reminder_exam">Môn %1$s có lịch thi vào %2$s.</string>
     <string name="reminder_assignment">Bạn có bài tập môn %1$s đến hạn vào ngày mai!</string>
@@ -402,5 +422,8 @@
     <string name="reminder_edux">Bạn chưa hoàn thành bài %1$s của môn %2$s trên EduX!</string>
     <string name="reminder_missed_check_in">Hôm nay bạn đã bỏ lỡ một lần điểm danh: %1$s</string>
     <string name="reminder_grades">Có điểm mới môn %1$s, xem ngay nhé!</string>
+    <plurals name="reminder_missions">
+        <item quantity="other">Đừng để mất chuỗi %d ngày, hãy hoàn thành nhiệm vụ hằng ngày!</item>
+    </plurals>
 
 </resources>

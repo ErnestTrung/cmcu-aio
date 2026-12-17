@@ -23,6 +23,7 @@ import com.ernestnguyen.cmcu.iu.portal.SessionStore
 import com.ernestnguyen.cmcu.lms.LmsContainer
 import com.ernestnguyen.cmcu.lms.data.LmsSignIn
 import com.ernestnguyen.cmcu.lms.data.net.WebViewCookieJar
+import com.ernestnguyen.cmcu.missions.DailyMissions
 import com.ernestnguyen.cmcu.notifications.ReminderJob
 import com.ernestnguyen.cmcu.notifications.SentReminders
 import com.ernestnguyen.cmcu.settings.AppSettings
@@ -55,6 +56,7 @@ class AppContainer(private val context: Context) {
     val eduxSignIn = EduxSignIn(edux.session)
     val lmsSignIn = LmsSignIn(lms.session)
     val elearningSignIn = ElearningSignIn(elearning.session)
+    val missions = DailyMissions(context, this)
 
     /** Signs out of every site and Microsoft too, so the next sign-in asks for the account again. */
     suspend fun signOut() {
@@ -64,6 +66,7 @@ class AppContainer(private val context: Context) {
         // Whoever signs in next has their own grades, and shouldn't see this student's reminders.
         sentReminders.clear()
         courseGoals.clear()
+        missions.clear()
         NotificationManagerCompat.from(context).cancelAll()
         edux.session.signOut()
         // The LMS session is only cookies, which go below.

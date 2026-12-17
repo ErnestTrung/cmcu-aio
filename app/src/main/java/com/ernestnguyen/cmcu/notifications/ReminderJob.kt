@@ -110,7 +110,16 @@ class ReminderJob : JobService() {
                 if (known != null) post(gradeReminders(grades, known, icons::displayName))
             }
         }
+        // Early in the day, so slides passed on the website before the app is opened still count toward today's missions.
+        once("missions:$today") { app.missions.check() }
         if (!notify) return
+
+        // Checked again first, so missions finished on the website since the last check don't get a reminder.
+        val streakEnding = missionsReminder(app.missions.current(), now)
+        if (streakEnding != null && streakEnding.key !in sent) attempt("missions") {
+            app.missions.check()
+            post(listOfNotNull(missionsReminder(app.missions.current(), now)))
+        }
 
         if (app.lms.session.state.value is LmsSession.State.SignedIn) {
             once("lms:$today") {
